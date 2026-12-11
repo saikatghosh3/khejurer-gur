@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream-bg font-sans text-ink;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-[min(1160px,calc(100%_-_48px))] max-md:w-[calc(100%_-_36px)];
+  }
+  .shell-wide {
+    @apply mx-auto w-[min(1240px,calc(100%_-_48px))] max-md:w-[calc(100%_-_36px)];
+  }
+  .section {
+    @apply py-[108px] max-md:py-[72px];
+  }
+  .btn {
+    @apply inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-4 rounded-[3px] border-0 px-[25px] py-[15px] font-semibold transition duration-200 hover:-translate-y-[3px] max-md:min-h-[48px] max-md:px-[18px] max-md:py-[13px];
+  }
+  .btn-primary {
+    @apply bg-green text-white hover:bg-green-600;
+  }
+  .btn-light {
+    @apply bg-[#f3d38c] text-green;
+  }
+  .kicker {
+    @apply inline-flex items-center gap-2 text-[13px] font-semibold tracking-[.5px] text-[#9a5729];
+  }
+  .kicker-light {
+    @apply text-[#e3c68a];
+  }
+  .under-link {
+    @apply inline-flex items-center gap-[9px] border-b border-[#9eaf9e] pb-1.5 text-sm font-semibold text-green;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.news-ticker {
+  width: 100%;
+  height: 38px;
+  overflow: hidden;
+}
+
+.news-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: news-ticker-scroll 30s linear infinite;
+  will-change: transform;
+}
+
+.news-ticker__track img {
+  display: block;
+  width: 1899px;
+  height: 38px;
+  max-width: none;
+  flex: none;
+}
+
+@keyframes news-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-1899px);
+  }
+}
