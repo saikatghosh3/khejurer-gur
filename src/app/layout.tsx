@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import SiteChrome from "@/components/SiteChrome";
+import Loader from "@/components/Loader";
 
 export const metadata: Metadata = {
   title: "খেজুরের গুড় | Fresh Food",
@@ -12,6 +13,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="bn" suppressHydrationWarning>
       <body suppressHydrationWarning>
+        <noscript>
+          <style>{`#site-loader{display:none!important}`}</style>
+        </noscript>
+        <Loader />
         <CartProvider>
           <SiteChrome />
           {children}

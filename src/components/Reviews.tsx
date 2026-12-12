@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, BadgeCheck, Check, Quote, Star, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpRight, BadgeCheck, Check, ChevronLeft, ChevronRight, Quote, Star, X } from "lucide-react";
 import Reveal from "./Reveal";
 
 type Review = {
@@ -144,6 +144,160 @@ function ReviewCard({ review, index }: { review: Review; index: number }) {
         </div>
       </div>
     </article>
+  );
+}
+
+function ReviewSlider({ reviews }: { reviews: Review[] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef(0);
+  const pausedRef = useRef(false);
+  const [active, setActive] = useState(0);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  const sync = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const step = stepRef.current || track.clientWidth || 1;
+    const i = Math.round(track.scrollLeft / step);
+    setActive(Math.max(0, Math.min(reviews.length - 1, i)));
+    setAtStart(track.scrollLeft <= 2);
+    setAtEnd(track.scrollLeft >= track.scrollWidth - track.clientWidth - 2);
+  }, [reviews.length]);
+
+  const measure = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const first = track.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(track).columnGap || "") || 0;
+    const cardW = first ? first.getBoundingClientRect().width : track.clientWidth;
+    stepRef.current = cardW + gap;
+    sync();
+  }, [sync]);
+
+  useEffect(() => {
+    measure();
+    const track = trackRef.current;
+    if (!track) return;
+    const onScroll = () => sync();
+    track.addEventListener("scroll", onScroll, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(track);
+    return () => {
+      track.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
+  }, [measure, sync]);
+
+  const stepMove = (dir: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const step = stepRef.current || track.clientWidth || 1;
+    const max = track.scrollWidth - track.clientWidth;
+    const target = Math.max(0, Math.min(max, track.scrollLeft + dir * step));
+    track.scrollTo({ left: target, behavior: "smooth" });
+  };
+
+  const goTo = (i: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const step = stepRef.current || track.clientWidth || 1;
+    const max = track.scrollWidth - track.clientWidth;
+    const target = Math.max(0, Math.min(max, i * step));
+    track.scrollTo({ left: target, behavior: "smooth" });
+  };
+
+  /* autoplay — respect reduced-motion, pause on hover/focus/touch */
+  useEffect(() => {
+    if (reviews.length <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      if (pausedRef.current) return;
+      const track = trackRef.current;
+      if (!track) return;
+      const step = stepRef.current || track.clientWidth || 1;
+      const max = track.scrollWidth - track.clientWidth;
+      if (track.scrollLeft >= max - 4) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        track.scrollTo({ left: Math.min(max, track.scrollLeft + step), behavior: "smooth" });
+      }
+    }, 4800);
+    return () => window.clearInterval(id);
+  }, [reviews.length]);
+
+  const arrowBtn =
+    "grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-[#e2d3ba] bg-[#fffdf8] text-[#a63f27] shadow-[0_6px_16px_rgba(120,60,30,0.08)] transition hover:-translate-y-0.5 hover:border-[#a63f27] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0";
+
+  return (
+    <div
+      className="min-w-0"
+      onMouseEnter={() => (pausedRef.current = true)}
+      onMouseLeave={() => (pausedRef.current = false)}
+      onFocusCapture={() => (pausedRef.current = true)}
+      onBlurCapture={() => (pausedRef.current = false)}
+      onTouchStart={() => (pausedRef.current = true)}
+      onTouchEnd={() => {
+        window.setTimeout(() => (pausedRef.current = false), 2500);
+      }}
+    >
+      <div
+        ref={trackRef}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {reviews.map((r, i) => (
+          <div
+            key={r.id}
+            className="w-[calc(100%-3rem)] shrink-0 snap-start sm:w-[calc(50%-8px)]"
+          >
+            <ReviewCard review={r} index={i} />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-5 flex items-center justify-center gap-4">
+        <button
+          type="button"
+          aria-label="আগের রিভিউ"
+          onClick={() => stepMove(-1)}
+          disabled={atStart}
+          className={arrowBtn}
+        >
+          <ChevronLeft size={18} />
+        </button>
+
+        {reviews.length <= 10 ? (
+          <div className="flex max-w-[240px] flex-wrap items-center justify-center gap-1.5">
+            {reviews.map((r, i) => (
+              <button
+                key={r.id}
+                type="button"
+                aria-label={`রিভিউ ${bn(i + 1)}`}
+                aria-current={i === active}
+                onClick={() => goTo(i)}
+                className={`h-1.5 cursor-pointer rounded-full transition-all ${
+                  i === active ? "w-5 bg-[#a63f27]" : "w-1.5 bg-[#d8c6ad] hover:bg-[#c4a79b]"
+                }`}
+              />
+            ))}
+          </div>
+        ) : (
+          <span className="min-w-[64px] text-center text-[12px] font-semibold text-[#8a7a6a]">
+            {bn(active + 1)} / {bn(reviews.length)}
+          </span>
+        )}
+
+        <button
+          type="button"
+          aria-label="পরের রিভিউ"
+          onClick={() => stepMove(1)}
+          disabled={atEnd}
+          className={arrowBtn}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -452,14 +606,10 @@ export default function Reviews() {
             </div>
           </Reveal>
 
-          {/* review cards */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {reviews.map((r, i) => (
-              <Reveal key={r.id} delay={Math.min(i, 5) * 0.06}>
-                <ReviewCard review={r} index={i} />
-              </Reveal>
-            ))}
-          </div>
+          {/* review slider */}
+          <Reveal className="min-w-0">
+            <ReviewSlider reviews={reviews} />
+          </Reveal>
         </div>
       </div>
 

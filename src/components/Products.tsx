@@ -28,6 +28,17 @@ export default function Products({ add }: { add: (p: Product) => void }) {
   const active = mod(pos, n);
   const p = products[active];
 
+  /* mobile (<701px): dial ke mirror kori jate number gulo bam dike visible thake */
+  const [mirror, setMirror] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 701px)");
+    const sync = () => setMirror(!mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const dir = mirror ? -1 : 1;
+
   /* auto slider: red progress bar fill hole next slide */
   useEffect(() => {
     let raf = 0;
@@ -74,16 +85,18 @@ export default function Products({ add }: { add: (p: Product) => void }) {
           </p>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)_minmax(0,.78fr)] lg:gap-16 xl:gap-24">
+        <div className="grid items-center gap-10 max-md:gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)_minmax(0,.78fr)] lg:gap-16 xl:gap-24">
+          {/* mobile (<701px): bam dike dial peek + choto image ek row te; md+ e ager moto */}
+          <div className="max-md:order-1 max-md:flex max-md:items-center max-md:justify-center max-md:gap-4 md:contents">
           {/* ---------- DIAL ---------- */}
-          <div className="order-3 mx-auto w-full max-w-[340px] lg:order-1 lg:max-w-[460px]">
-            <div className="relative aspect-square w-full">
+          <div className="order-3 mx-auto w-full max-w-[340px] max-md:order-1 max-md:mx-0 max-md:w-[min(13.8vw,57px)] max-md:max-w-none max-md:shrink-0 max-md:overflow-hidden lg:order-1 lg:max-w-[460px]">
+            <div className="relative aspect-square w-full max-md:w-[min(46vw,190px)] max-md:max-w-none">
               <div className="absolute inset-0 rounded-full border border-[#d9ccb4]" />
 
               {/* red progress arc: active dot → next dot */}
               <svg
                 viewBox="0 0 100 100"
-                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible max-md:-scale-x-100"
                 fill="none"
                 aria-hidden="true"
               >
@@ -115,7 +128,7 @@ export default function Products({ add }: { add: (p: Product) => void }) {
                         isActive ? "h-[11px] w-[11px] bg-[#8f2f1c]" : "h-[8px] w-[8px] bg-[#d6c8ac]"
                       }`}
                       style={{
-                        left: `${50 + cos * 50}%`,
+                        left: `${50 + dir * cos * 50}%`,
                         top: `${50 + sin * 50}%`,
                         opacity: visible ? 1 : 0,
                         transition: move,
@@ -130,7 +143,7 @@ export default function Products({ add }: { add: (p: Product) => void }) {
                         isActive ? "font-bold text-[#8f2f1c]" : "text-[#c4a79b]"
                       }`}
                       style={{
-                        left: `${50 + cos * LABEL_R}%`,
+                        left: `${50 + dir * cos * LABEL_R}%`,
                         top: `${50 + sin * LABEL_R}%`,
                         opacity: visible ? 1 : 0,
                         pointerEvents: visible ? "auto" : "none",
@@ -148,7 +161,7 @@ export default function Products({ add }: { add: (p: Product) => void }) {
 
           {/* ---------- IMAGE ---------- */}
           <motion.div
-            className="relative order-1 mx-auto aspect-square w-full max-w-[420px] touch-pan-y overflow-hidden rounded-3xl border border-[#e7d9be] bg-[linear-gradient(160deg,#fffdf8_0%,#fbf4e6_60%,#f6ecd6_100%)] shadow-[0_24px_50px_rgba(122,74,33,0.12)] ring-1 ring-white/70 lg:order-2"
+            className="relative order-1 mx-auto aspect-square w-full max-w-[420px] touch-pan-y overflow-hidden rounded-3xl border border-[#e7d9be] bg-[linear-gradient(160deg,#fffdf8_0%,#fbf4e6_60%,#f6ecd6_100%)] shadow-[0_24px_50px_rgba(122,74,33,0.12)] ring-1 ring-white/70 max-md:order-2 max-md:mx-0 max-md:w-[min(42vw,170px)] max-md:max-w-none max-md:shrink-0 lg:order-2"
             onPanEnd={(_, info) => {
               if (info.offset.x < -50) go(pos + 1);
               if (info.offset.x > 50) go(pos - 1);
@@ -176,9 +189,10 @@ export default function Products({ add }: { add: (p: Product) => void }) {
               </motion.div>
             </AnimatePresence>
           </motion.div>
+          </div>
 
           {/* ---------- INFO ---------- */}
-          <div className="order-2 text-center lg:order-3 lg:text-left">
+          <div className="order-2 text-center max-md:order-2 lg:order-3 lg:text-left">
             <AnimatePresence mode="wait">
               <motion.div
                 key={p.id}
