@@ -1,6 +1,4 @@
 "use client";
-import { useState } from "react";
-import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Story from "@/components/Story";
 import Process from "@/components/Process";
@@ -10,20 +8,15 @@ import Overview from "@/components/Overview";
 import Quality from "@/components/Quality";
 import Reviews from "@/components/Reviews";
 import Order from "@/components/Order";
+import NewsTicker from "@/components/NewsTicker";
 import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import { products } from "@/data/products";
-import type { Product } from "@/types/product";
+import ScrollToTop from "@/components/ScrollToTop";
+import { useCart } from "@/components/CartProvider";
 
 export default function Home() {
-  const [qty, setQty] = useState<Record<number, number>>({});
-  const [cartOpen, setCartOpen] = useState(false);
-  const count = products.reduce((s, p) => s + (qty[p.id] || 0), 0);
-  const add = (p: Product) => setQty((q) => ({ ...q, [p.id]: (q[p.id] || 0) + 1 }));
-  const set = (id: number, n: number) => setQty((q) => ({ ...q, [id]: Math.max(0, n) }));
+  const { qty, add } = useCart();
   return (
     <>
-      <Header count={count} onCart={() => setCartOpen(true)} />
       <main>
         <Hero />
         <Story />
@@ -35,8 +28,9 @@ export default function Home() {
         <Reviews />
         <Order initial={qty} />
       </main>
+      <NewsTicker flip />
       <Footer />
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} qty={qty} setQty={set} />
+      <ScrollToTop />
       <a
         className="fixed bottom-[14px] left-1/2 z-40 hidden -translate-x-1/2 rounded-[30px] bg-green px-7 py-3 text-sm text-white shadow-[0_5px_25px_#173d2480] max-md:block"
         href="#order"

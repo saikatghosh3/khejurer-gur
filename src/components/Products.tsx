@@ -61,24 +61,22 @@ export default function Products({ add }: { add: (p: Product) => void }) {
   return (
     <section
       id="products"
-      className="overflow-hidden bg-[#f9f3e7] py-16 md:py-24"
+      className="overflow-hidden bg-[#f9f3e7] py-[76px] max-md:py-[52px]"
       onTouchStart={() => setPaused(true)}
       onTouchEnd={() => setTimeout(() => setPaused(false), 2000)}
     >
       <div className="mx-auto w-[min(1560px,calc(100%-36px))]">
         {/* heading */}
-        <div className="mx-auto mb-10 text-center md:mb-16">
-          <h2 className="text-[clamp(32px,4vw,50px)] font-bold leading-[1.2] tracking-[-1px] text-[#8f2f1c]">
-            কি কি থাকছে এই বছরে?
-          </h2>
-          <p className="mt-3 text-[13px] text-[#8f2f1c] md:text-[15px]">
+        <div className="mx-auto mb-9 text-center md:mb-14">
+          <h2 className="section-title text-[#8f2f1c]">কি কি থাকছে এই বছরে?</h2>
+          <p className="section-desc mt-3 text-[#8f2f1c]">
             উপকরণ ১টি, শুধুই খেজুরের রস — প্রক্রিয়াভেদে গুড় {n.toLocaleString("bn-BD")}টি।
           </p>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.9fr)_minmax(0,.75fr)] lg:gap-16 xl:gap-24">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)_minmax(0,.78fr)] lg:gap-16 xl:gap-24">
           {/* ---------- DIAL ---------- */}
-          <div className="order-3 mx-auto w-full max-w-[340px] lg:order-1 lg:max-w-[560px]">
+          <div className="order-3 mx-auto w-full max-w-[340px] lg:order-1 lg:max-w-[460px]">
             <div className="relative aspect-square w-full">
               <div className="absolute inset-0 rounded-full border border-[#d9ccb4]" />
 

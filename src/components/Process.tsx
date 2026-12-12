@@ -28,7 +28,7 @@ const steps = [
   { tag: "তারপর", title: "তৈরি হয় সুস্বাদু গুড়", img: products[2].image, x: 450, y: 505, align: "left", at: 0.7 },
 ] as const;
 
-const D = 138; // circle diameter in design px
+const D = 150; // circle diameter in design px
 const pctX = (v: number) => `${((v - VB.x) / VB.w) * 100}%`;
 const pctY = (v: number) => `${((v - VB.y) / VB.h) * 100}%`;
 
@@ -100,19 +100,22 @@ export default function Process() {
   }, []);
 
   return (
-    <section className="bg-[#f8f3e8] px-4 py-[70px] max-md:py-[50px]">
+    <section className="bg-[#f8f3e8] px-4 py-[76px] max-md:py-[52px]">
       {/* Heading */}
-      <div className="mx-auto mb-3 flex items-center justify-center gap-5">
-        <span className="text-[46px] font-bold leading-none text-[#8a2a12]">গুড়</span>
-        <span className="max-w-[140px] text-center text-[20px] font-semibold leading-[1.25] text-[#9a3516]">
-          নিজেদের ৮০০+ খেজুরগাছের বাগান থেকে
+      <div className="mx-auto mb-8 max-w-[620px] text-center">
+        <span className="inline-flex items-center gap-2 text-[13px] font-semibold tracking-[.5px]">
+          <span className="text-[#a63f27]">✦</span>
+          <span className="text-[#9a3516]">গুড়ের গল্প</span>
         </span>
+        <h2 className="section-title mt-2 text-[#8a2a12]">
+          নিজেদের ৮০০+ খেজুরগাছের বাগান থেকে
+        </h2>
       </div>
 
       {/* Path + steps */}
       <div
         ref={wrapRef}
-        className="relative mx-auto w-full max-w-[420px]"
+        className="relative mx-auto w-full max-w-[440px]"
         style={{ aspectRatio: `${VB.w} / ${VB.h}` }}
       >
         <svg
@@ -121,21 +124,21 @@ export default function Process() {
           aria-hidden="true"
         >
           {/* road */}
-          <path d={PATH_D} fill="none" stroke="#cdb28a" strokeWidth="15" strokeLinecap="round" />
-          <path d={PATH_D} fill="none" stroke="#dcc29b" strokeWidth="11" strokeLinecap="round" />
+          <path d={PATH_D} fill="none" stroke="#cdb28a" strokeWidth="18" strokeLinecap="round" />
+          <path d={PATH_D} fill="none" stroke="#dcc29b" strokeWidth="13" strokeLinecap="round" />
           {/* dotted centre line */}
           <path
             ref={pathRef}
             d={PATH_D}
             fill="none"
             stroke="#fbf4e4"
-            strokeWidth="2.2"
+            strokeWidth="2.6"
             strokeLinecap="round"
             strokeDasharray="0.1 6"
           />
           {/* stops */}
           {DOTS.map((d) => (
-            <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r="5.5" fill="#a8301f" />
+            <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r="6" fill="#a8301f" />
           ))}
 
           {/* the walking gachhi (feet at 0,0) */}
@@ -185,7 +188,7 @@ export default function Process() {
                   maskImage: "radial-gradient(closest-side, #000 80%, transparent 100%)",
                 }}
               >
-                <Image src={s.img} alt={s.title} fill sizes="140px" className="object-cover" />
+                <Image src={s.img} alt={s.title} fill sizes="160px" className="object-cover" />
               </div>
               <div className={`w-max ${right ? "self-end text-right" : "self-start text-left"}`}>
                 <small className="mt-1 block text-[8px] leading-none text-[#a8301f]">{s.tag}</small>

@@ -1,40 +1,469 @@
-import Image from "next/image";
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ArrowUpRight, BadgeCheck, Check, Quote, Star, X } from "lucide-react";
 import Reveal from "./Reveal";
-import { reviewImage } from "@/data/products";
+
+type Review = {
+  id: string;
+  name: string;
+  location?: string;
+  rating: number;
+  text: string;
+  date: string;
+  verified?: boolean;
+  user?: boolean;
+};
+
+const STORAGE_KEY = "freshfood-reviews";
+const RUST = "#a63f27";
+
+const INITIAL_REVIEWS: Review[] = [
+  {
+    id: "r1",
+    name: "রুমানা আক্তার",
+    location: "ঢাকা",
+    rating: 5,
+    text: "খেজুরের গুড়টা একদম খাঁটি! গন্ধেই বোঝা যায় আসল ঝোলা গুড়। পরিবারের সবাই খুব পছন্দ করেছে।",
+    date: "২ দিন আগে",
+    verified: true,
+  },
+  {
+    id: "r2",
+    name: "সাব্বির হোসেন",
+    location: "চট্টগ্রাম",
+    rating: 5,
+    text: "অর্ডারের পরদিনই হাতে পেয়েছি। প্যাকেজিং খুব সুন্দর, আর গুড়ের স্বাদ সত্যিই অসাধারণ।",
+    date: "৪ দিন আগে",
+    verified: true,
+  },
+  {
+    id: "r3",
+    name: "নুসরাত জাহান",
+    location: "সিলেট",
+    rating: 4,
+    text: "পাটালি গুড়ের মুচমুচে ভাবটা দারুণ। পিঠা বানাতে ব্যবহার করেছি, স্বাদ ভালো লেগেছে।",
+    date: "১ সপ্তাহ আগে",
+    verified: true,
+  },
+  {
+    id: "r4",
+    name: "ইমরান কবির",
+    location: "রাজশাহী",
+    rating: 5,
+    text: "বাজারের ভেজাল গুড় ছেড়ে এবার থেকে এখান থেকেই নিব। দাম একটু বেশি হলেও মানের সাথে আপস নেই।",
+    date: "১ সপ্তাহ আগে",
+    verified: true,
+  },
+  {
+    id: "r5",
+    name: "ফারজানা রহমান",
+    location: "খুলনা",
+    rating: 5,
+    text: "চকলেট গুড়টা বাচ্চারা খুব পছন্দ করেছে। ক্যাশ অন ডেলিভারি ছিল বলে ভরসা পেয়েছি।",
+    date: "২ সপ্তাহ আগে",
+    verified: true,
+  },
+  {
+    id: "r6",
+    name: "তানভীর আহমেদ",
+    location: "বগুড়া",
+    rating: 4,
+    text: "৪ কেজি কম্বোটা পরিবারের জন্য পারফেক্ট। সবগুলো গুড়ই টাটকা আর খাঁটি ছিল।",
+    date: "৩ সপ্তাহ আগে",
+    verified: true,
+  },
+];
+
+const AVATAR_COLORS = ["#a63f27", "#8a5a2b", "#7a2a17", "#b06a3a", "#94603a", "#5a1a10"];
+const RATING_LABEL = ["", "খুব খারাপ", "খারাপ", "মাঝারি", "ভালো", "অসাধারণ"];
+
+const bn = (n: number | string) =>
+  String(n).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+
+const dots = {
+  backgroundImage: "radial-gradient(circle at 2px 2px, rgba(255,255,255,.16) 1px, transparent 1.5px)",
+  backgroundSize: "22px 22px",
+};
+
+const field =
+  "w-full rounded-[5px] border border-[#e5d9c5] bg-white px-3 py-[10px] text-[13px] text-[#333] outline-none placeholder:text-[#aaa398] transition-colors focus:border-[#a63f27]";
+
+function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  return (
+    <div className="flex items-center gap-[2px] text-[#e0a53b]">
+      {[1, 2, 3, 4, 5].map((s) => (
+        <Star
+          key={s}
+          size={size}
+          strokeWidth={1.5}
+          className={s <= Math.round(value) ? "fill-current" : "fill-transparent opacity-35"}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ReviewCard({ review, index }: { review: Review; index: number }) {
+  return (
+    <article className="relative flex h-full flex-col overflow-hidden rounded-[6px] bg-[#fef6e4] p-5 pt-6 shadow-[0_8px_24px_rgba(90,40,20,0.08)] ring-1 ring-[#ecdcc4]">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-[5px] opacity-30" style={{
+        backgroundImage: `radial-gradient(circle at 4px -1px, ${RUST} 3px, transparent 3.5px)`,
+        backgroundSize: "8px 5px",
+        backgroundRepeat: "repeat-x",
+      }} />
+
+      <div className="flex items-start justify-between gap-3">
+        <Stars value={review.rating} />
+        {review.user ? (
+          <span className="rounded-full bg-[#f5b83d] px-2 py-[2px] text-[9px] font-bold text-[#4a1a0e]">নতুন</span>
+        ) : (
+          <Quote size={18} className="shrink-0 text-[#e7c9b4]" />
+        )}
+      </div>
+
+      <p className="mt-3 flex-1 text-[13px] leading-[1.9] text-[#4a2a1c]">“{review.text}”</p>
+
+      <div className="mt-4 flex items-center gap-3 border-t border-dashed border-[#e0cdb3] pt-3">
+        <span
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white"
+          style={{ backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }}
+        >
+          {review.name.slice(0, 1)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
+            <b className="truncate text-[13px] text-[#5a1a10]">{review.name}</b>
+            {review.verified && <BadgeCheck size={14} className="shrink-0" style={{ color: RUST }} />}
+          </div>
+          <div className="flex items-center gap-1 text-[10px] text-[#8a7a6a]">
+            {review.location && <span>{review.location}</span>}
+            {review.location && <span>·</span>}
+            <span>{review.date}</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ReviewDrawer({
+  open,
+  onClose,
+  onAdd,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onAdd: (review: Review) => void;
+}) {
+  const [name, setName] = useState("");
+  const [location, setLocation] = useState("");
+  const [text, setText] = useState("");
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (open) setDone(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !text.trim() || rating < 1) {
+      setError("অনুগ্রহ করে নাম, রেটিং এবং আপনার মতামত দিন।");
+      return;
+    }
+    onAdd({
+      id: `user-${Date.now()}`,
+      name: name.trim(),
+      location: location.trim() || undefined,
+      rating,
+      text: text.trim(),
+      date: "এইমাত্র",
+      verified: false,
+      user: true,
+    });
+    setError(null);
+    setDone(true);
+    setName("");
+    setLocation("");
+    setText("");
+    setRating(0);
+    setHover(0);
+  };
+
+  const active = hover || rating;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex animate-fade-in justify-end bg-[#2a1a14]/60"
+      onClick={onClose}
+    >
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-dialog-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-[min(460px,100%)] animate-slide-in flex-col bg-[#fffaf0] shadow-[-20px_0_60px_rgba(42,26,20,0.25)]"
+      >
+        {/* rust header */}
+        <div className="relative overflow-hidden px-6 pb-5 pt-6 text-white" style={{ backgroundColor: RUST, ...dots }}>
+          <button
+            onClick={onClose}
+            aria-label="বন্ধ করুন"
+            className="absolute right-4 top-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full border-0 bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X size={17} />
+          </button>
+          <span className="font-display text-[10px] tracking-[2px] text-[#f3d9cf]">FRESH FOOD</span>
+          <h3 id="review-dialog-title" className="mt-1 text-[20px] font-bold">আপনার মতামত লিখুন</h3>
+          <p className="mt-1 text-[12px] text-[#f3d9cf]">আপনার অভিজ্ঞতা অন্যদের সাহায্য করবে।</p>
+        </div>
+
+        {done ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e7f0dd] text-[#3f6b3a]">
+              <Check size={30} strokeWidth={3} />
+            </span>
+            <h4 className="text-[20px] font-bold text-[#5a1a10]">ধন্যবাদ!</h4>
+            <p className="text-[13px] leading-[1.8] text-[#6d5a4c]">
+              আপনার মতামত সফলভাবে যুক্ত হয়েছে।
+            </p>
+            <button
+              onClick={onClose}
+              className="mt-3 cursor-pointer rounded-full px-7 py-[11px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18]"
+              style={{ backgroundColor: RUST }}
+            >
+              ঠিক আছে
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+              {/* rating */}
+              <div>
+                <label className="text-[13px] font-medium text-[#4a2a1c]">
+                  আপনার রেটিং <span style={{ color: RUST }}>*</span>
+                </label>
+                <div className="mt-2 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+                  {[1, 2, 3, 4, 5].map((s) => {
+                    const on = s <= active;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-label={`${bn(s)} স্টার`}
+                        aria-pressed={rating === s}
+                        onMouseEnter={() => setHover(s)}
+                        onFocus={() => setHover(s)}
+                        onBlur={() => setHover(0)}
+                        onClick={() => setRating(s)}
+                        className={`cursor-pointer border-0 bg-transparent p-0 text-[#e0a53b] transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f27] ${
+                          on ? "" : "text-[#d8c6ad]"
+                        }`}
+                      >
+                        <Star size={32} strokeWidth={1.4} className={on ? "fill-current" : "fill-transparent"} />
+                      </button>
+                    );
+                  })}
+                  {rating > 0 && (
+                    <span className="ml-2 text-[12px] font-semibold" style={{ color: RUST }}>
+                      {RATING_LABEL[rating]}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-[6px] text-[13px] font-medium text-[#4a2a1c]">
+                <span>
+                  আপনার নাম <span style={{ color: RUST }}>*</span>
+                </span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="আপনার নাম লিখুন"
+                  className={field}
+                />
+              </label>
+
+              <label className="flex flex-col gap-[6px] text-[13px] font-medium text-[#4a2a1c]">
+                <span>এলাকা</span>
+                <input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="শহর / জেলা (ঐচ্ছিক)"
+                  className={field}
+                />
+              </label>
+
+              <label className="flex flex-col gap-[6px] text-[13px] font-medium text-[#4a2a1c]">
+                <span>
+                  আপনার মতামত <span style={{ color: RUST }}>*</span>
+                </span>
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="পণ্য ও সেবা সম্পর্কে আপনার অভিজ্ঞতা লিখুন..."
+                  className={`${field} min-h-[110px] resize-y`}
+                />
+              </label>
+
+              {error && (
+                <p role="alert" className="text-[12px] font-medium" style={{ color: RUST }}>
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <div className="border-t border-[#eadfce] px-6 py-4">
+              <button
+                type="submit"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f27]"
+                style={{ backgroundColor: RUST }}
+              >
+                মতামত জমা দিন
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          </form>
+        )}
+      </aside>
+    </div>
+  );
+}
 
 export default function Reviews() {
+  const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
+  const [open, setOpen] = useState(false);
+  const closeDrawer = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Review[];
+      if (!Array.isArray(saved) || saved.length === 0) return;
+      setReviews((prev) => {
+        const ids = new Set(prev.map((r) => r.id));
+        return [...saved.filter((r) => !ids.has(r.id)), ...prev];
+      });
+    } catch {
+      /* ignore malformed storage */
+    }
+  }, []);
+
+  const addReview = (review: Review) => {
+    setReviews((prev) => [review, ...prev]);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const saved = raw ? (JSON.parse(raw) as Review[]) : [];
+      const next = [review, ...(Array.isArray(saved) ? saved : [])];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+  };
+
+  const total = reviews.length;
+  const avg = total ? reviews.reduce((s, r) => s + r.rating, 0) / total : 0;
+  const distribution = [5, 4, 3, 2, 1].map((star) => {
+    const count = reviews.filter((r) => r.rating === star).length;
+    return { star, count, pct: total ? Math.round((count / total) * 100) : 0 };
+  });
+
   return (
-    <section className="section bg-sand" id="reviews">
-      <div className="shell grid grid-cols-[.8fr_1.2fr] items-center gap-[80px] max-lg:gap-10 max-md:grid-cols-1 max-md:gap-[25px]">
+    <section id="reviews" className="relative overflow-hidden bg-[#faf3e6] px-3 py-[76px] max-md:py-[52px]">
+      <div className="mx-auto max-w-[1080px]">
+        {/* heading */}
         <Reveal>
-          <div>
-            <span className="kicker">সম্মানিত গ্রাহকদের</span>
-            <h2 className="my-[15px] text-[clamp(38px,4.5vw,58px)] leading-[1.2] tracking-[-1.5px] text-green max-md:text-[40px]">
-              মূল্যবান কিছু <em className="font-display font-medium tracking-[-1px] text-orange">মন্তব্য</em>
-              <br />
-              আমাদের গুড়ের
+          <div className="mx-auto mb-9 max-w-[640px] px-3 text-center">
+            <span
+              className="inline-flex items-center gap-2 text-[13px] font-semibold tracking-[.5px]"
+              style={{ color: RUST }}
+            >
+              ✦ সম্মানিত গ্রাহকদের
+            </span>
+            <h2 className="section-title mt-2 text-[#a8301f]">
+              মূল্যবান কিছু মন্তব্য
             </h2>
-            <div className="my-[25px] text-[22px] tracking-[5px] text-[#c48b2e]">★★★★★</div>
-            <p className="leading-[1.9] text-muted">
-              আপনাদের ভালোবাসা ও আস্থাই আমাদের এগিয়ে যাওয়ার অনুপ্রেরণা।
+            <p className="section-desc mt-3 text-[#6d5a4c]">
+              আপনাদের ভালোবাসা ও আস্থাই আমাদের এগিয়ে যাওয়ার অনুপ্রেরণা। আপনার অভিজ্ঞতাও আমাদের জানান।
             </p>
-            <a href="#order" className="under-link">
-              আপনিও অর্ডার করুন ↗
-            </a>
           </div>
         </Reveal>
-        <Reveal delay={0.15}>
-          <div className="relative h-[460px] bg-white p-2 shadow-[0_15px_50px_#433b2512] max-md:h-[350px]">
-            <Image
-              src={reviewImage}
-              alt="গ্রাহকের মতামত"
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-contain"
-            />
+
+        <div className="grid gap-5 lg:grid-cols-[330px_1fr] lg:items-start">
+          {/* summary */}
+          <Reveal>
+            <div
+              className="relative overflow-hidden rounded-[8px] p-6 text-white shadow-[0_16px_40px_rgba(120,50,30,0.22)] lg:sticky lg:top-24"
+              style={{ backgroundColor: RUST, ...dots }}
+            >
+              <span className="font-display text-[11px] tracking-[2px] text-[#f3d9cf]">গ্রাহক রেটিং</span>
+              <div className="mt-2 flex items-end gap-2">
+                <span className="font-display text-[60px] leading-none">{bn(avg.toFixed(1))}</span>
+                <span className="mb-2 text-[13px] text-[#f3d9cf]">/ ৫</span>
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <Stars value={avg} size={16} />
+                <span className="text-[12px] text-[#f3d9cf]">{bn(total)}টি মতামত</span>
+              </div>
+
+              <div className="mt-5 space-y-[7px]">
+                {distribution.map(({ star, count, pct }) => (
+                  <div key={star} className="flex items-center gap-2 text-[10px] text-[#f3d9cf]">
+                    <span className="w-3 shrink-0 text-right">{bn(star)}</span>
+                    <Star size={9} className="shrink-0 fill-current text-[#f3d9cf]" />
+                    <span className="h-[6px] flex-1 overflow-hidden rounded-full bg-white/20">
+                      <span
+                        className="block h-full rounded-full bg-[#f3d9cf]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </span>
+                    <span className="w-4 shrink-0 text-right">{bn(count)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                onClick={() => setOpen(true)}
+                className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#fef6e4] px-5 py-[12px] text-[13px] font-bold text-[#a63f27] transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                আপনার মতামত দিন
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          </Reveal>
+
+          {/* review cards */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {reviews.map((r, i) => (
+              <Reveal key={r.id} delay={Math.min(i, 5) * 0.06}>
+                <ReviewCard review={r} index={i} />
+              </Reveal>
+            ))}
           </div>
-        </Reveal>
+        </div>
       </div>
+
+      <ReviewDrawer open={open} onClose={closeDrawer} onAdd={addReview} />
     </section>
   );
 }

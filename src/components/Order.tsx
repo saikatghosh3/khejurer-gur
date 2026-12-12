@@ -59,7 +59,7 @@ export default function Order({
   };
 
   return (
-    <section className="bg-[#f8f1e3] px-3 py-[64px] max-md:py-10" id="order">
+    <section className="bg-[#f8f1e3] px-3 py-[76px] max-md:py-[52px]" id="order">
       <Reveal>
         <form
           onSubmit={submit}
@@ -71,7 +71,7 @@ export default function Order({
           <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b-[1.5px] border-[#2b1710] pb-4">
             <Logo className="h-8 w-8 justify-self-start max-md:h-7 max-md:w-7" />
             <div className="text-center">
-              <h2 className="text-[32px] font-bold leading-none text-[#5a1a10] max-md:text-[24px]">অর্ডার ফর্ম</h2>
+              <h2 className="text-[26px] font-bold leading-none text-[#5a1a10] max-md:text-[22px]">অর্ডার ফর্ম</h2>
               <p className="mt-[7px] text-[11px] text-[#7d6a5c] max-md:text-[9px]">ফ্রেশ গুড় - ঘরে বসেই অর্ডার</p>
             </div>
             <div className="justify-self-end text-right leading-none">

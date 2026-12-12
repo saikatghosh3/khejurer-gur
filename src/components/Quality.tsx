@@ -26,11 +26,11 @@ const bumpPoints = Array.from({ length: BUMPS }, (_, i) => {
 
 export default function Quality() {
   return (
-    <section className="bg-[#f9f3e6] px-4 py-[70px] max-md:py-[50px]" id="quality">
+    <section className="bg-[#f9f3e6] px-4 py-[76px] max-md:py-[52px]" id="quality">
       <Reveal>
-        <div className="mx-auto mb-[34px] max-w-[680px] text-center">
-          <h2 className="text-[clamp(30px,4vw,42px)] font-bold leading-[1.2] text-[#a8301f]">মানের সাথে আপস নয়</h2>
-          <p className="mt-3 text-[14px] font-semibold leading-[1.7] text-[#8a2a12] max-md:text-[13px]">
+        <div className="mx-auto mb-8 max-w-[680px] text-center">
+          <h2 className="section-title text-[#a8301f]">মানের সাথে আপস নয়</h2>
+          <p className="section-desc mt-3 text-[#8a2a12]">
             আমরা আমাদের কাজে, মানে এবং নামের সাথে মিল রেখে চলে এসেছি এতদূর।
           </p>
         </div>

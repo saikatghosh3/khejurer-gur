@@ -67,7 +67,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-[#f9f3e7] py-10 md:py-[70px]">
+    <section className="relative overflow-hidden bg-[#faf3e6] py-10 md:py-[70px]">
       <div className="mx-auto flex w-[min(1200px,calc(100%-36px))] flex-col items-center gap-6 md:grid md:min-h-[520px] md:grid-cols-[1fr_1.05fr] md:gap-10">
         {/* ---------- RIGHT / TOP (visual) ---------- */}
         <div className="relative order-1 grid aspect-square w-full max-w-[340px] place-items-center md:order-2 md:max-w-[540px] md:justify-self-end">
@@ -108,10 +108,10 @@ export default function Hero() {
           <Logo />
 
           <h1 className="mt-5 font-bold leading-[1.05] tracking-[-1px]">
-            <span className="block text-[clamp(50px,6.4vw,84px)] text-[#8f2f1c]">
+            <span className="block text-[clamp(44px,5.4vw,72px)] text-[#8f2f1c]">
               খেজুরের
             </span>
-            <span className="block text-[clamp(64px,8.6vw,112px)] text-[#b2432b]">
+            <span className="block text-[clamp(54px,7vw,92px)] text-[#b2432b]">
               গুড়!
             </span>
           </h1>
