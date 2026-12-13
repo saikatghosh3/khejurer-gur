@@ -1,15 +1,26 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import Header from "./Header";
 import CartDrawer from "./CartDrawer";
 import { useCart } from "./CartProvider";
 
 export default function SiteChrome() {
-  const { qty, count, set, cartOpen, openCart, closeCart } = useCart();
+  const { qty, count, catalog, set, cartOpen, openCart, closeCart } = useCart();
+  const pathname = usePathname();
+
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <>
       <Header count={count} onCart={openCart} />
-      <CartDrawer open={cartOpen} onClose={closeCart} qty={qty} setQty={set} />
+      <CartDrawer
+        open={cartOpen}
+        onClose={closeCart}
+        qty={qty}
+        setQty={set}
+        products={catalog}
+      />
     </>
   );
 }

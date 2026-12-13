@@ -2,17 +2,14 @@
 
 import Image from "next/image";
 import { useId, useMemo, useState } from "react";
-import { ArrowUpRight, Check, Info, Minus, Plus } from "lucide-react";
-import { products } from "@/data/products";
+import { ArrowUpRight, Check, Info, Loader2, Minus, Plus } from "lucide-react";
+import { DELIVERY_FEE, FREE_DELIVERY_MIN } from "@/lib/constants";
 import type { Product } from "@/types/product";
 import Reveal from "./Reveal";
 
 type Qty = Record<number, number>;
 // `oldPrice` and `badge` are optional extras on a product (e.g. the combo offer).
 type Item = Product & { oldPrice?: number; badge?: string };
-
-const FREE_DELIVERY_MIN = 1500;
-const DELIVERY_FEE = 70;
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
 
@@ -23,17 +20,23 @@ const fieldClass =
 export default function Order({
   initial,
   heroImage,
+  products,
+  onPlaced,
 }: {
   initial: Qty;
   heroImage?: Product["image"];
+  products: Product[];
+  onPlaced?: () => void;
 }) {
   const items = products as Item[];
   const [qty, setQty] = useState<Qty>(initial);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   const subtotal = useMemo(
     () => items.reduce((sum, p) => sum + p.price * (qty[p.id] || 0), 0),
@@ -45,17 +48,42 @@ export default function Order({
 
   const set = (id: number, n: number) => {
     setError(false);
-    setSubmitted(false);
+    setServerError("");
+    setPlacedOrder(null);
     setQty((q) => ({ ...q, [id]: Math.max(0, n) }));
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError("");
     if (selected.length === 0) {
       setError(true);
       return;
     }
-    setSubmitted(true);
+    setError(false);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: { name, phone, address },
+          items: selected.map((p) => ({ id: p.id, qty: qty[p.id] || 0 })),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error || "অর্ডার সংরক্ষণ করা যায়নি।");
+      }
+      setPlacedOrder(data?.orderNumber ?? "সম্পন্ন");
+      onPlaced?.();
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : "অর্ডার সংরক্ষণ করা যায়নি।",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -195,10 +223,21 @@ export default function Order({
 
               <button
                 type="submit"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#a8391f] px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8391f]"
+                disabled={submitting || Boolean(placedOrder)}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#a8391f] px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8391f] disabled:cursor-not-allowed disabled:bg-[#3f6b3a] disabled:hover:bg-[#3f6b3a]"
               >
-                অর্ডারটি প্লেস করুন · ৳{bn(total)}
-                <ArrowUpRight size={15} />
+                {placedOrder
+                  ? "অর্ডার গ্রহণ করা হয়েছে"
+                  : submitting
+                    ? "অর্ডার প্রক্রিয়া চলছে…"
+                    : `অর্ডারটি প্লেস করুন · ৳${bn(total)}`}
+                {submitting ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : placedOrder ? (
+                  <Check size={15} />
+                ) : (
+                  <ArrowUpRight size={15} />
+                )}
               </button>
 
               {error && (
@@ -206,10 +245,16 @@ export default function Order({
                   অন্তত একটি গুড় নির্বাচন করুন।
                 </p>
               )}
-              {submitted && (
+              {placedOrder && (
                 <p role="status" className="mt-3 flex items-start gap-2 text-[12px] text-[#3f6b3a]">
                   <Check size={15} className="mt-[2px] shrink-0" />
-                  অর্ডারটি প্রস্তুত হয়েছে। ডেমো সাইটে অর্ডার সংরক্ষণ করা হচ্ছে না।
+                  ধন্যবাদ! আপনার অর্ডার নম্বর <b>{placedOrder}</b>. আমরা শীঘ্রই
+                  ফোন করে নিশ্চিত করব।
+                </p>
+              )}
+              {serverError && (
+                <p role="alert" className="mt-3 text-center text-[12px] text-[#a8301f]">
+                  {serverError}
                 </p>
               )}
 

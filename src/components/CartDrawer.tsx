@@ -1,21 +1,23 @@
 "use client";
 import Image from "next/image";
 import { X, Minus, Plus, Trash2 } from "lucide-react";
-import { products } from "@/data/products";
+import type { Product } from "@/types/product";
 
 export default function CartDrawer({
   open,
   onClose,
   qty,
   setQty,
+  products,
 }: {
   open: boolean;
   onClose: () => void;
   qty: Record<number, number>;
   setQty: (id: number, n: number) => void;
+  products: Product[];
 }) {
   const selected = products.filter((p) => (qty[p.id] || 0) > 0);
-  const total = selected.reduce((s, p) => s + p.price * qty[p.id], 0);
+  const total = selected.reduce((s, p) => s + p.price * (qty[p.id] || 0), 0);
   if (!open) return null;
   return (
     <div

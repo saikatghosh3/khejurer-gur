@@ -3,7 +3,6 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
-import { products } from "@/data/products";
 import type { Product } from "@/types/product";
 
 const STEP = 27; // duita item er majher angle (degree) — bariye dile aro fanka hoy
@@ -19,7 +18,13 @@ const bn = (n: number) => (n < 10 ? "০" : "") + n.toLocaleString("bn-BD");
 const endRad = (STEP * Math.PI) / 180;
 const ARC = `M 100 50 A 50 50 0 0 1 ${50 + 50 * Math.cos(endRad)} ${50 + 50 * Math.sin(endRad)}`;
 
-export default function Products({ add }: { add: (p: Product) => void }) {
+export default function Products({
+  add,
+  products,
+}: {
+  add: (p: Product) => void;
+  products: Product[];
+}) {
   const n = products.length;
   const [pos, setPos] = useState(0); // unbounded: dial sob somoy ek dike ghure
   const [paused, setPaused] = useState(false);
@@ -66,6 +71,20 @@ export default function Products({ add }: { add: (p: Product) => void }) {
   };
 
   const slots = Array.from({ length: 9 }, (_, i) => pos - 4 + i);
+
+  if (n === 0) {
+    return (
+      <section id="products" className="bg-[#f9f3e7] py-[76px] max-md:py-[52px]">
+        <div className="shell text-center">
+          <h2 className="section-title text-[#8f2f1c]">প্রোডাক্ট শীঘ্রই আসছে</h2>
+          <p className="section-desc mt-3 text-[#8f2f1c]">
+            নতুন প্রোডাক্ট যোগ হলে এখানে দেখা যাবে।
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   const unitName =
     p.unit && !p.name.includes(String(p.unit)) ? `${p.name} ${p.unit}` : p.name;
 

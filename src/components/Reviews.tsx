@@ -3,77 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BadgeCheck, Check, ChevronLeft, ChevronRight, Quote, Star, X } from "lucide-react";
 import Reveal from "./Reveal";
+import type { StoreReview as Review } from "@/types/review";
 
-type Review = {
-  id: string;
-  name: string;
-  location?: string;
-  rating: number;
-  text: string;
-  date: string;
-  verified?: boolean;
-  user?: boolean;
-};
-
-const STORAGE_KEY = "freshfood-reviews";
 const RUST = "#a63f27";
-
-const INITIAL_REVIEWS: Review[] = [
-  {
-    id: "r1",
-    name: "রুমানা আক্তার",
-    location: "ঢাকা",
-    rating: 5,
-    text: "খেজুরের গুড়টা একদম খাঁটি! গন্ধেই বোঝা যায় আসল ঝোলা গুড়। পরিবারের সবাই খুব পছন্দ করেছে।",
-    date: "২ দিন আগে",
-    verified: true,
-  },
-  {
-    id: "r2",
-    name: "সাব্বির হোসেন",
-    location: "চট্টগ্রাম",
-    rating: 5,
-    text: "অর্ডারের পরদিনই হাতে পেয়েছি। প্যাকেজিং খুব সুন্দর, আর গুড়ের স্বাদ সত্যিই অসাধারণ।",
-    date: "৪ দিন আগে",
-    verified: true,
-  },
-  {
-    id: "r3",
-    name: "নুসরাত জাহান",
-    location: "সিলেট",
-    rating: 4,
-    text: "পাটালি গুড়ের মুচমুচে ভাবটা দারুণ। পিঠা বানাতে ব্যবহার করেছি, স্বাদ ভালো লেগেছে।",
-    date: "১ সপ্তাহ আগে",
-    verified: true,
-  },
-  {
-    id: "r4",
-    name: "ইমরান কবির",
-    location: "রাজশাহী",
-    rating: 5,
-    text: "বাজারের ভেজাল গুড় ছেড়ে এবার থেকে এখান থেকেই নিব। দাম একটু বেশি হলেও মানের সাথে আপস নেই।",
-    date: "১ সপ্তাহ আগে",
-    verified: true,
-  },
-  {
-    id: "r5",
-    name: "ফারজানা রহমান",
-    location: "খুলনা",
-    rating: 5,
-    text: "চকলেট গুড়টা বাচ্চারা খুব পছন্দ করেছে। ক্যাশ অন ডেলিভারি ছিল বলে ভরসা পেয়েছি।",
-    date: "২ সপ্তাহ আগে",
-    verified: true,
-  },
-  {
-    id: "r6",
-    name: "তানভীর আহমেদ",
-    location: "বগুড়া",
-    rating: 4,
-    text: "৪ কেজি কম্বোটা পরিবারের জন্য পারফেক্ট। সবগুলো গুড়ই টাটকা আর খাঁটি ছিল।",
-    date: "৩ সপ্তাহ আগে",
-    verified: true,
-  },
-];
 
 const AVATAR_COLORS = ["#a63f27", "#8a5a2b", "#7a2a17", "#b06a3a", "#94603a", "#5a1a10"];
 const RATING_LABEL = ["", "খুব খারাপ", "খারাপ", "মাঝারি", "ভালো", "অসাধারণ"];
@@ -304,22 +236,25 @@ function ReviewSlider({ reviews }: { reviews: Review[] }) {
 function ReviewDrawer({
   open,
   onClose,
-  onAdd,
 }: {
   open: boolean;
   onClose: () => void;
-  onAdd: (review: Review) => void;
 }) {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [text, setText] = useState("");
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) setDone(false);
+    if (open) {
+      setDone(false);
+      setError(null);
+    }
   }, [open]);
 
   useEffect(() => {
@@ -338,29 +273,45 @@ function ReviewDrawer({
 
   if (!open) return null;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !text.trim() || rating < 1) {
       setError("অনুগ্রহ করে নাম, রেটিং এবং আপনার মতামত দিন।");
       return;
     }
-    onAdd({
-      id: `user-${Date.now()}`,
-      name: name.trim(),
-      location: location.trim() || undefined,
-      rating,
-      text: text.trim(),
-      date: "এইমাত্র",
-      verified: false,
-      user: true,
-    });
+
     setError(null);
-    setDone(true);
-    setName("");
-    setLocation("");
-    setText("");
-    setRating(0);
-    setHover(0);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          location: location.trim(),
+          rating,
+          text: text.trim(),
+          website,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error || "মতামত জমা দেওয়া যায়নি।");
+      }
+      setDone(true);
+      setName("");
+      setLocation("");
+      setText("");
+      setRating(0);
+      setHover(0);
+      setWebsite("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "মতামত জমা দেওয়া যায়নি।",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const active = hover || rating;
@@ -398,7 +349,8 @@ function ReviewDrawer({
             </span>
             <h4 className="text-[20px] font-bold text-[#5a1a10]">ধন্যবাদ!</h4>
             <p className="text-[13px] leading-[1.8] text-[#6d5a4c]">
-              আপনার মতামত সফলভাবে যুক্ত হয়েছে।
+              আপনার মতামত পর্যালোচনার জন্য জমা হয়েছে। অনুমোদনের পর
+              ওয়েবসাইটে প্রকাশ পাবে।
             </p>
             <button
               onClick={onClose}
@@ -411,6 +363,16 @@ function ReviewDrawer({
         ) : (
           <form onSubmit={submit} className="flex flex-1 flex-col overflow-hidden">
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+              <input
+                type="text"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               {/* rating */}
               <div>
                 <label className="text-[13px] font-medium text-[#4a2a1c]">
@@ -489,10 +451,11 @@ function ReviewDrawer({
             <div className="border-t border-[#eadfce] px-6 py-4">
               <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f27]"
+                disabled={submitting}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f27] disabled:cursor-not-allowed disabled:opacity-60"
                 style={{ backgroundColor: RUST }}
               >
-                মতামত জমা দিন
+                {submitting ? "পাঠানো হচ্ছে…" : "মতামত জমা দিন"}
                 <ArrowUpRight size={15} />
               </button>
             </div>
@@ -503,37 +466,14 @@ function ReviewDrawer({
   );
 }
 
-export default function Reviews() {
-  const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
+export default function Reviews({ initial }: { initial: Review[] }) {
+  const [reviews, setReviews] = useState<Review[]>(initial);
   const [open, setOpen] = useState(false);
   const closeDrawer = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as Review[];
-      if (!Array.isArray(saved) || saved.length === 0) return;
-      setReviews((prev) => {
-        const ids = new Set(prev.map((r) => r.id));
-        return [...saved.filter((r) => !ids.has(r.id)), ...prev];
-      });
-    } catch {
-      /* ignore malformed storage */
-    }
-  }, []);
-
-  const addReview = (review: Review) => {
-    setReviews((prev) => [review, ...prev]);
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const saved = raw ? (JSON.parse(raw) as Review[]) : [];
-      const next = [review, ...(Array.isArray(saved) ? saved : [])];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* storage unavailable */
-    }
-  };
+    setReviews(initial);
+  }, [initial]);
 
   const total = reviews.length;
   const avg = total ? reviews.reduce((s, r) => s + r.rating, 0) / total : 0;
@@ -608,12 +548,31 @@ export default function Reviews() {
 
           {/* review slider */}
           <Reveal className="min-w-0">
-            <ReviewSlider reviews={reviews} />
+            {reviews.length === 0 ? (
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-[6px] border border-dashed border-[#e0cdb3] bg-[#fef6e4] px-6 text-center">
+                <Quote size={26} className="text-[#d8b79f]" />
+                <p className="mt-3 text-[14px] font-semibold text-[#5a1a10]">
+                  এখনো কোনো মতামত প্রকাশিত হয়নি
+                </p>
+                <p className="mt-1 max-w-[280px] text-[12px] leading-[1.8] text-[#8a7a6a]">
+                  আপনার অভিজ্ঞতা জানিয়ে প্রথম মতামতটি দিন।
+                </p>
+                <button
+                  onClick={() => setOpen(true)}
+                  className="mt-4 cursor-pointer rounded-full px-5 py-2.5 text-[12.5px] font-bold text-white transition hover:bg-[#8f2f18]"
+                  style={{ backgroundColor: RUST }}
+                >
+                  মতামত লিখুন
+                </button>
+              </div>
+            ) : (
+              <ReviewSlider reviews={reviews} />
+            )}
           </Reveal>
         </div>
       </div>
 
-      <ReviewDrawer open={open} onClose={closeDrawer} onAdd={addReview} />
+      <ReviewDrawer open={open} onClose={closeDrawer} />
     </section>
   );
 }

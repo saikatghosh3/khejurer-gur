@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 
 const RUST = "#a63f27";
@@ -53,8 +54,12 @@ function Dots({ reduced }: { reduced: boolean }) {
 export default function Loader() {
   const [show, setShow] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const pathname = usePathname();
+  const isAdmin = Boolean(pathname?.startsWith("/admin"));
 
   useEffect(() => {
+    if (isAdmin) return;
+
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
 
@@ -70,7 +75,9 @@ export default function Loader() {
       window.clearTimeout(t);
       document.body.style.overflow = prev;
     };
-  }, []);
+  }, [isAdmin]);
+
+  if (isAdmin) return null;
 
   return (
     <AnimatePresence>
