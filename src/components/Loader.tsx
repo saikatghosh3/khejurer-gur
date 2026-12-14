@@ -174,10 +174,10 @@ export default function Loader() {
             {/* wordmark */}
             <div className="mt-7 text-center">
               <p className="text-[19px] font-bold leading-none" style={{ color: RUST }}>
-                খেজুরের গুড়
+                নবান্ন গুড়
               </p>
               <p className="mt-2 font-display text-[8.5px] font-semibold tracking-[3.2px] text-[#b08a58]">
-                FRESH FOOD
+                NOBANNO GUR
               </p>
             </div>
 

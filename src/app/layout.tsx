@@ -5,7 +5,7 @@ import SiteChrome from "@/components/SiteChrome";
 import Loader from "@/components/Loader";
 
 export const metadata: Metadata = {
-  title: "খেজুরের গুড় | Fresh Food",
+  title: "খেজুরের গুড়",
   description: "নিজেদের খেজুর বাগানের খাঁটি খেজুরের গুড়। ক্যাশ অন ডেলিভারি।",
 };
 

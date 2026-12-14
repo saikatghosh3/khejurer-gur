@@ -15,8 +15,6 @@
 next-env.d.ts
 
 # env files (secrets — git e jabe na)
-.env
-.env.*
 !.env.example
 
 # testing
@@ -35,3 +33,4 @@ Thumbs.db
 
 # vercel
 .vercel
+config.bat

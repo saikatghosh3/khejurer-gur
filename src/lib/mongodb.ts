@@ -21,7 +21,7 @@ if (dnsServers.length > 0) {
   }
 }
 
-const DB_NAME = process.env.MONGODB_DB || "fresh_food";
+const DB_NAME = process.env.MONGODB_DB || "nobanno_gur";
 const options = { serverSelectionTimeoutMS: 15_000, maxPoolSize: 10 };
 
 declare global {

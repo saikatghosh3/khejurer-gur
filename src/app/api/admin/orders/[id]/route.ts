@@ -53,7 +53,7 @@ export async function PATCH(request: Request, context: Context) {
         { status: 404 },
       );
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, order: updated });
   } catch (error) {
     console.error("admin order PATCH failed:", error);
     return NextResponse.json(

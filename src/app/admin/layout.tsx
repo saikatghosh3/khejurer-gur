@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    default: "অ্যাডমিন প্যানেল | ফ্রেশ ফুড",
-    template: "%s | ফ্রেশ ফুড অ্যাডমিন",
+    default: "অ্যাডমিন প্যানেল | নবান্ন গুড়",
+    template: "%s | নবান্ন গুড় অ্যাডমিন",
   },
   robots: { index: false, follow: false },
 };

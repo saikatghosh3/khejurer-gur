@@ -86,7 +86,7 @@ export default async function AdminLoginPage({
         <div className="relative flex items-center gap-3">
           <LeafMark />
           <div className="leading-none">
-            <p className="text-[20px] font-bold text-white">ফ্রেশ ফুড</p>
+            <p className="text-[20px] font-bold text-white">নবান্ন গুড়</p>
             <small className="mt-1.5 block font-display text-[9px] font-semibold tracking-[3px] text-[#e3c68a]">
               ADMIN PANEL
             </small>
@@ -120,7 +120,7 @@ export default async function AdminLoginPage({
         </div>
 
         <p className="relative text-[11px] text-[#b9cdb1]">
-          © {new Date().getFullYear()} ফ্রেশ ফুড · সর্বস্বত্ব সংরক্ষিত
+          © {new Date().getFullYear()} নবান্ন গুড় · সর্বস্বত্ব সংরক্ষিত
         </p>
       </aside>
 
@@ -131,7 +131,7 @@ export default async function AdminLoginPage({
             <div className="flex items-center gap-2.5">
               <LeafMark className="h-[38px] w-[38px]" />
               <div className="leading-none">
-                <p className="text-[17px] font-bold text-green">ফ্রেশ ফুড</p>
+                <p className="text-[17px] font-bold text-green">নবান্ন গুড়</p>
                 <small className="mt-1 block font-display text-[8px] font-semibold tracking-[2.5px] text-[#9b6c36]">
                   ADMIN PANEL
                 </small>

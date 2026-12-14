@@ -6,18 +6,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Eye,
+  ExternalLink,
   MapPin,
   Package,
   Phone,
+  ReceiptText,
   Trash2,
   X,
 } from "lucide-react";
 import Pagination from "@/components/admin/Pagination";
 import SearchField from "@/components/admin/SearchField";
 import StatusBadge from "@/components/admin/StatusBadge";
+import StatusTimeline from "@/components/tracking/StatusTimeline";
 import {
+  ORDER_SOURCE_LABEL,
   ORDER_STATUSES,
   ORDER_STATUS_LABEL,
   type OrderStatus,
@@ -145,7 +151,7 @@ export default function OrdersManager({
         </div>
         <SearchField
           value={query}
-          placeholder="অর্ডার, নাম বা মোবাইল…"
+          placeholder="অর্ডার, ট্র্যাকিং বা মোবাইল…"
           className="w-full max-w-[260px]"
         />
       </div>
@@ -229,8 +235,13 @@ export default function OrdersManager({
                     className="cursor-pointer border-t border-[#f0e9db] align-middle hover:bg-[#fbf7ee]"
                     onClick={() => setSelected(order)}
                   >
-                    <td className="px-4 py-3 font-semibold text-green">
-                      {order.orderNumber}
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-green">
+                        {order.orderNumber}
+                      </div>
+                      <span className="mt-1 inline-flex rounded-full bg-[#f1e9d8] px-1.5 py-0.5 text-[9px] font-bold text-[#8a5a24]">
+                        {ORDER_SOURCE_LABEL[order.source]}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-[#3b2f22]">
@@ -365,10 +376,27 @@ function OrderDetail({
   const [status, setStatus] = useState<OrderStatus>(order.status);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setStatus(order.status);
   }, [order]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copyTracking = async () => {
+    if (!order.trackingCode) return;
+    try {
+      await navigator.clipboard.writeText(order.trackingCode);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const saveStatus = async () => {
     if (status === order.status) {
@@ -387,11 +415,13 @@ function OrderDetail({
       if (!response.ok) {
         throw new Error(data?.error || "আপডেট করা যায়নি।");
       }
-      onUpdated({
-        ...order,
-        status,
-        updatedAt: new Date().toISOString(),
-      });
+      onUpdated(
+        (data?.order as AdminOrder | undefined) ?? {
+          ...order,
+          status,
+          updatedAt: new Date().toISOString(),
+        },
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "আপডেট করা যায়নি।");
     } finally {
@@ -437,7 +467,12 @@ function OrderDetail({
               <h4 className="text-[13px] font-bold text-[#2b2015]">
                 কাস্টমার
               </h4>
-              <StatusBadge status={order.status} />
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center rounded-full bg-[#f1e9d8] px-2 py-0.5 text-[9.5px] font-bold text-[#8a5a24]">
+                  {ORDER_SOURCE_LABEL[order.source]}
+                </span>
+                <StatusBadge status={order.status} />
+              </div>
             </div>
             <p className="mt-2 text-[14px] font-semibold text-[#3b2f22]">
               {order.customer.name}
@@ -506,6 +541,62 @@ function OrderDetail({
             </div>
           </div>
 
+          <div className="rounded-2xl border border-[#e7ddc9] bg-white p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[13px] font-bold text-[#2b2015]">
+                ট্র্যাকিং ও ইনভয়েস
+              </h4>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#f1e9d8] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#8a5a24]">
+                <ReceiptText size={11} /> Invoice
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-[#f7f2e7] px-3 py-2.5">
+              <div>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[1.2px] text-[#a1937c]">
+                  ট্র্যাকিং কোড
+                </p>
+                <p className="font-display text-[15px] font-bold tracking-[1.5px] text-[#2b2015]">
+                  {order.trackingCode || "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={copyTracking}
+                disabled={!order.trackingCode}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-[#e2d6c0] bg-white text-[#6b5c45] transition hover:bg-[#f1e9d8] disabled:opacity-50"
+                aria-label="ট্র্যাকিং কোড কপি করুন"
+              >
+                {copied ? (
+                  <Check size={14} className="text-[#2f6b2f]" />
+                ) : (
+                  <Copy size={14} />
+                )}
+              </button>
+            </div>
+            {order.trackingCode && (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Link
+                  href={`/invoice/${order.trackingCode}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#e2d6c0] bg-white py-2 text-[11px] font-semibold text-green transition hover:bg-[#f1e9d8]"
+                >
+                  <ReceiptText size={13} /> ইনভয়েস
+                  <ExternalLink size={11} />
+                </Link>
+                <Link
+                  href={`/track/${order.trackingCode}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#e2d6c0] bg-white py-2 text-[11px] font-semibold text-green transition hover:bg-[#f1e9d8]"
+                >
+                  <Package size={13} /> ট্র্যাকিং
+                  <ExternalLink size={11} />
+                </Link>
+              </div>
+            )}
+          </div>
+
           {order.note && (
             <div className="rounded-2xl border border-[#e7ddc9] bg-white p-4">
               <h4 className="text-[13px] font-bold text-[#2b2015]">নোট</h4>
@@ -544,6 +635,19 @@ function OrderDetail({
             {error && (
               <p className="mt-2 text-[12px] text-[#a8301f]">{error}</p>
             )}
+          </div>
+
+          <div className="rounded-2xl border border-[#e7ddc9] bg-white p-4">
+            <h4 className="text-[13px] font-bold text-[#2b2015]">
+              স্ট্যাটাস সময়রেখা
+            </h4>
+            <div className="mt-3">
+              <StatusTimeline
+                status={order.status}
+                history={order.statusHistory}
+                compact
+              />
+            </div>
           </div>
 
           <button

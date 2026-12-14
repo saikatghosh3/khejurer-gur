@@ -7,7 +7,6 @@ import Logo from "./Logo";
 
 const VARIANTS = ["ঝোলা গুড় (দানাদার) 1KG", "পাটালি গুড় 1KG"];
 
-/* ---- Rotating mandala (SVG) ---- */
 function Mandala({ className = "" }) {
   const outer = Array.from({ length: 18 }, (_, i) => i * 20);
   const inner = Array.from({ length: 12 }, (_, i) => i * 30 + 15);
@@ -20,9 +19,7 @@ function Mandala({ className = "" }) {
       strokeWidth="2.2"
       aria-hidden="true"
     >
-      {/* outer solid ring */}
       <circle cx="300" cy="300" r="296" strokeWidth="2.5" />
-      {/* dotted ring */}
       <circle
         cx="300"
         cy="300"
@@ -31,7 +28,6 @@ function Mandala({ className = "" }) {
         strokeLinecap="round"
         strokeDasharray="0.1 9"
       />
-      {/* big petals */}
       {outer.map((deg) => (
         <ellipse
           key={`o${deg}`}
@@ -42,7 +38,6 @@ function Mandala({ className = "" }) {
           transform={`rotate(${deg} 300 300)`}
         />
       ))}
-      {/* inner petals */}
       {inner.map((deg) => (
         <ellipse
           key={`i${deg}`}
@@ -69,9 +64,7 @@ export default function Hero() {
   return (
     <section className="relative overflow-hidden bg-[#faf3e6] py-10 md:py-[70px]">
       <div className="mx-auto flex w-[min(1200px,calc(100%-36px))] flex-col items-center gap-6 md:grid md:min-h-[520px] md:grid-cols-[1fr_1.05fr] md:gap-10">
-        {/* ---------- RIGHT / TOP (visual) ---------- */}
         <div className="relative order-1 grid aspect-square w-full max-w-[340px] place-items-center md:order-2 md:max-w-[540px] md:justify-self-end">
-          {/* rotating round design */}
           <motion.div
             className="absolute inset-0"
             animate={{ rotate: 360 }}
@@ -80,7 +73,6 @@ export default function Hero() {
             <Mandala className="h-full w-full" />
           </motion.div>
 
-          {/* product image (static) */}
           <motion.div
             className="relative z-[2] h-full w-full drop-shadow-[0_22px_24px_rgba(71,48,16,0.18)]"
             initial={{ opacity: 0, scale: 0.9 }}
@@ -98,7 +90,6 @@ export default function Hero() {
           </motion.div>
         </div>
 
-        {/* ---------- LEFT / BOTTOM (text) ---------- */}
         <motion.div
           className="order-2 w-full md:order-1"
           initial={{ opacity: 0, x: -30 }}
@@ -116,7 +107,6 @@ export default function Hero() {
             </span>
           </h1>
 
-          {/* variant pill + line */}
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-[#2b1a14] md:text-[17px]">
             <span className="relative inline-grid h-[34px] min-w-[225px] place-items-center overflow-hidden rounded-lg bg-[#f1e4d8] px-3 font-semibold text-[#8f2f1c]">
               <AnimatePresence mode="wait">
@@ -135,7 +125,6 @@ export default function Hero() {
             <span>— উপকরণ ১টি, শুধুই খেজুরের রস</span>
           </div>
 
-          {/* CTA */}
           <a
             href="#order"
             className="group relative mt-7 inline-flex h-[56px] items-center justify-center rounded-full bg-[#a93d27] px-10 text-[17px] font-semibold text-white shadow-[0_10px_22px_rgba(169,61,39,0.28)] transition hover:-translate-y-0.5 hover:bg-[#962f1c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a93d27]"

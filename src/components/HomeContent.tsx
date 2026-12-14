@@ -24,7 +24,7 @@ export default function HomeContent({
   products: Product[];
   reviews: StoreReview[];
 }) {
-  const { qty, add, setCatalog, reset } = useCart();
+  const { add, setCatalog } = useCart();
 
   useEffect(() => {
     setCatalog(products);
@@ -41,14 +41,15 @@ export default function HomeContent({
         <Overview />
         <Quality />
         <Reviews initial={reviews} />
-        <Order initial={qty} products={products} onPlaced={reset} />
+        <Order products={products} />
       </main>
       <NewsTicker flip />
       <Footer />
       <ScrollToTop />
       <a
-        className="fixed bottom-[14px] left-1/2 z-40 hidden -translate-x-1/2 rounded-[30px] bg-green px-7 py-3 text-sm text-white shadow-[0_5px_25px_#173d2480] max-md:block"
+        className="fixed bottom-[14px] left-1/2 z-40 hidden -translate-x-1/2 transform-gpu rounded-[30px] bg-green px-7 py-3 text-sm font-semibold text-white shadow-[0_5px_25px_#173d2480] transition-[opacity,transform] duration-200 active:scale-[0.98] max-md:inline-flex max-md:items-center max-md:gap-2"
         href="#order"
+        style={{ WebkitTapHighlightColor: "transparent", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       >
         অর্ডার করুন ↗
       </a>

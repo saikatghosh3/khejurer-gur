@@ -9,7 +9,7 @@ export default function Logo({ variant = "dark", href = "#", className = "" }: L
   return (
     <a
       href={href}
-      aria-label="ফ্রেশ ফুড"
+      aria-label="নবান্ন গুড়"
       className={`group flex items-center gap-2.5 ${className}`}
     >
       <span
@@ -40,14 +40,14 @@ export default function Logo({ variant = "dark", href = "#", className = "" }: L
             isLight ? "text-white" : "text-green"
           }`}
         >
-          ফ্রেশ ফুড
+          নবান্ন গুড় <span className="font-display text-[0.72em] font-semibold text-[#b18448]"></span>
         </span>
         <small
           className={`mt-1.5 block font-display text-[8px] font-semibold tracking-[2.7px] ${
             isLight ? "text-[#dfc38b]" : "text-[#9b6c36]"
           }`}
         >
-          FRESH FOOD
+          NOBANNO GUR
         </small>
       </span>
     </a>

@@ -337,7 +337,7 @@ function ReviewDrawer({
           >
             <X size={17} />
           </button>
-          <span className="font-display text-[10px] tracking-[2px] text-[#f3d9cf]">FRESH FOOD</span>
+          <span className="font-display text-[10px] tracking-[2px] text-[#f3d9cf]">NOBANNO GUR</span>
           <h3 id="review-dialog-title" className="mt-1 text-[20px] font-bold">আপনার মতামত লিখুন</h3>
           <p className="mt-1 text-[12px] text-[#f3d9cf]">আপনার অভিজ্ঞতা অন্যদের সাহায্য করবে।</p>
         </div>

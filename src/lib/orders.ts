@@ -1,5 +1,7 @@
+import { randomInt } from "node:crypto";
 import {
   ObjectId,
+  type Collection,
   type Document,
   type Filter,
   type WithId,
@@ -8,7 +10,9 @@ import { z } from "zod";
 import {
   DELIVERY_FEE,
   FREE_DELIVERY_MIN,
+  ORDER_SOURCES,
   ORDER_STATUSES,
+  type OrderSource,
   type OrderStatus,
 } from "./constants";
 import { getDb } from "./mongodb";
@@ -38,22 +42,58 @@ export type OrderCustomer = {
   address: string;
 };
 
+export type OrderStatusEvent = {
+  status: OrderStatus;
+  at: string;
+};
+
+export type OrderStatusEventDoc = {
+  status: OrderStatus;
+  at: Date;
+};
+
 export type OrderDoc = {
   _id: ObjectId;
   orderNumber: string;
+  /** Secret, unguessable code printed on the invoice and used for tracking. */
+  trackingCode: string;
+  /** Which flow placed the order — the cart sidebar or the order form. */
+  source: OrderSource;
   customer: OrderCustomer;
   items: OrderItem[];
   subtotal: number;
   delivery: number;
   total: number;
   status: OrderStatus;
+  statusHistory: OrderStatusEventDoc[];
   note: string;
   createdAt: Date;
   updatedAt: Date;
 };
 
-export type AdminOrder = Omit<OrderDoc, "_id" | "createdAt" | "updatedAt"> & {
+export type AdminOrder = Omit<
+  OrderDoc,
+  "_id" | "createdAt" | "updatedAt" | "statusHistory"
+> & {
   _id: string;
+  createdAt: string;
+  updatedAt: string;
+  statusHistory: OrderStatusEvent[];
+};
+
+/** Everything the public invoice/tracking pages are allowed to see. */
+export type PublicOrder = {
+  orderNumber: string;
+  trackingCode: string;
+  source: OrderSource;
+  customer: OrderCustomer;
+  items: OrderItem[];
+  subtotal: number;
+  delivery: number;
+  total: number;
+  status: OrderStatus;
+  statusHistory: OrderStatusEvent[];
+  note: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -89,28 +129,183 @@ export const createOrderSchema = z.object({
     )
     .min(1, "অন্তত একটি পণ্য নির্বাচন করুন"),
   note: z.string().trim().max(300).optional(),
+  source: z.enum(ORDER_SOURCES).default("form"),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
+const TRACKING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const TRACKING_CODE_LENGTH = 8; // plus the "FF" prefix => 10 characters
+
 function ordersCollection() {
   return getDb().then((db) => db.collection<OrderDoc>("orders"));
+}
+
+/**
+ * Rebuilds a sensible history for orders created before status events were
+ * tracked, so every order always exposes a complete timeline.
+ */
+export function synthesizeStatusHistory(
+  doc: Pick<OrderDoc, "status" | "createdAt" | "updatedAt">,
+): OrderStatusEventDoc[] {
+  const history: OrderStatusEventDoc[] = [
+    { status: "pending", at: doc.createdAt },
+  ];
+  if (doc.status !== "pending") {
+    history.push({ status: doc.status, at: doc.updatedAt });
+  }
+  return history;
+}
+
+function serializeStatusHistory(
+  doc: Pick<OrderDoc, "status" | "statusHistory" | "createdAt" | "updatedAt">,
+): OrderStatusEvent[] {
+  const history =
+    Array.isArray(doc.statusHistory) && doc.statusHistory.length > 0
+      ? doc.statusHistory
+      : synthesizeStatusHistory(doc);
+  return history.map((event) => ({
+    status: event.status,
+    at: event.at.toISOString(),
+  }));
 }
 
 export function serializeOrder(doc: WithId<OrderDoc>): AdminOrder {
   return {
     _id: doc._id.toString(),
     orderNumber: doc.orderNumber,
+    trackingCode: doc.trackingCode ?? "",
+    source: doc.source ?? "form",
     customer: doc.customer,
     items: doc.items,
     subtotal: doc.subtotal,
     delivery: doc.delivery,
     total: doc.total,
     status: doc.status,
+    statusHistory: serializeStatusHistory(doc),
     note: doc.note ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
+}
+
+export function toPublicOrder(doc: WithId<OrderDoc>): PublicOrder {
+  return {
+    orderNumber: doc.orderNumber,
+    trackingCode: doc.trackingCode ?? "",
+    source: doc.source ?? "form",
+    customer: doc.customer,
+    items: doc.items,
+    subtotal: doc.subtotal,
+    delivery: doc.delivery,
+    total: doc.total,
+    status: doc.status,
+    statusHistory: serializeStatusHistory(doc),
+    note: doc.note ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+function randomTrackingCode(): string {
+  let body = "";
+  for (let index = 0; index < TRACKING_CODE_LENGTH; index += 1) {
+    body += TRACKING_ALPHABET[randomInt(TRACKING_ALPHABET.length)];
+  }
+  return `FF${body}`;
+}
+
+async function uniqueTrackingCode(
+  collection: Collection<OrderDoc>,
+): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = randomTrackingCode();
+    const existing = await collection.findOne(
+      { trackingCode: code },
+      { projection: { _id: 1 } },
+    );
+    if (!existing) return code;
+  }
+  // Astronomically unlikely, but never return a duplicate.
+  return `FF${randomTrackingCode()}${randomTrackingCode()}`;
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === 11000
+  );
+}
+
+let ordersInitPromise: Promise<void> | null = null;
+
+/**
+ * Creates the order indexes and backfills tracking codes / status history for
+ * orders that were created before this feature existed. Safe to call often.
+ */
+export function initOrders(): Promise<void> {
+  if (!ordersInitPromise) {
+    ordersInitPromise = (async () => {
+      const collection = await ordersCollection();
+
+      await collection.createIndex({ createdAt: -1 }).catch(() => undefined);
+      await collection.createIndex({ orderNumber: 1 }).catch(() => undefined);
+
+      const stale = await collection
+        .find({
+          $or: [
+            { trackingCode: { $exists: false } },
+            { trackingCode: "" },
+            { statusHistory: { $exists: false } },
+            { statusHistory: { $size: 0 } },
+            { source: { $exists: false } },
+          ],
+        })
+        .toArray();
+
+      for (const doc of stale) {
+        const set: Partial<OrderDoc> = {};
+        if (!doc.trackingCode) {
+          set.trackingCode = await uniqueTrackingCode(collection);
+        }
+        if (!Array.isArray(doc.statusHistory) || doc.statusHistory.length === 0) {
+          set.statusHistory = synthesizeStatusHistory(doc);
+        }
+        if (!doc.source) {
+          set.source = "form";
+        }
+        if (Object.keys(set).length === 0) continue;
+
+        try {
+          await collection.updateOne({ _id: doc._id }, { $set: set });
+        } catch (error) {
+          if (!isDuplicateKeyError(error)) throw error;
+          await collection.updateOne(
+            { _id: doc._id },
+            {
+              $set: {
+                ...set,
+                trackingCode: await uniqueTrackingCode(collection),
+              },
+            },
+          );
+        }
+      }
+
+      await collection
+        .createIndex(
+          { trackingCode: 1 },
+          { unique: true, sparse: true, name: "trackingCode_unique" },
+        )
+        .catch(() => undefined);
+    })().catch((error) => {
+      ordersInitPromise = null;
+      throw error;
+    });
+  }
+  return ordersInitPromise;
 }
 
 async function nextOrderNumber(): Promise<string> {
@@ -128,8 +323,16 @@ async function nextOrderNumber(): Promise<string> {
   return `FF-${year}-${String(seq).padStart(4, "0")}`;
 }
 
+function normalizePhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("880") && digits.length === 13) {
+    return `0${digits.slice(3)}`;
+  }
+  return digits;
+}
+
 export async function createOrder(input: unknown) {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const parsed = createOrderSchema.parse(input);
 
   const ids = [...new Set(parsed.items.map((line) => line.id))];
@@ -151,37 +354,84 @@ export async function createOrder(input: unknown) {
   }
 
   if (items.length === 0) {
-    throw new Error("নির্বাচিত পণ্যগুলো আর পাওয়া যাচ্ছে না। পেজ রিফ্রেশ করুন।");
+    throw new Error("নির্বাচিত পণ্যগুলো আর পাওয়া যাচ্ছে না। পেজ রিনবান্ন করুন।");
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const delivery = subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
   const total = subtotal + delivery;
   const orderNumber = await nextOrderNumber();
+  const collection = await ordersCollection();
   const now = new Date();
 
   const doc: OrderDoc = {
     _id: new ObjectId(),
     orderNumber,
+    trackingCode: await uniqueTrackingCode(collection),
+    source: parsed.source,
     customer: parsed.customer,
     items,
     subtotal,
     delivery,
     total,
     status: "pending",
+    statusHistory: [{ status: "pending", at: now }],
     note: parsed.note ?? "",
     createdAt: now,
     updatedAt: now,
   };
 
-  const collection = await ordersCollection();
-  await collection.insertOne(doc);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await collection.insertOne(doc);
+      break;
+    } catch (error) {
+      if (!isDuplicateKeyError(error) || attempt === 2) throw error;
+      doc.trackingCode = await uniqueTrackingCode(collection);
+    }
+  }
 
-  return { orderNumber, subtotal, delivery, total, items };
+  return {
+    orderNumber,
+    trackingCode: doc.trackingCode,
+    source: doc.source,
+    subtotal,
+    delivery,
+    total,
+    items,
+  };
+}
+
+/**
+ * Looks an order up by its secret tracking code, or by its invoice number when
+ * the matching phone number is supplied. Invoice numbers are sequential, so
+ * they are never enough on their own to reveal an order.
+ */
+export async function getOrderByCode(
+  code: string,
+  phone?: string,
+): Promise<PublicOrder | null> {
+  const clean = code.trim().toUpperCase();
+  if (!clean) return null;
+
+  await Promise.all([initDb(), initOrders()]);
+  const collection = await ordersCollection();
+
+  const byTracking = await collection.findOne({ trackingCode: clean });
+  if (byTracking) return toPublicOrder(byTracking);
+
+  const byNumber = await collection.findOne({ orderNumber: clean });
+  if (!byNumber) return null;
+
+  const digits = phone ? normalizePhone(phone) : "";
+  if (!digits) return null;
+  if (normalizePhone(byNumber.customer.phone) !== digits) return null;
+
+  return toPublicOrder(byNumber);
 }
 
 export async function getAdminOrders(): Promise<AdminOrder[]> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const collection = await ordersCollection();
   const docs = await collection.find().sort({ createdAt: -1 }).toArray();
   return docs.map(serializeOrder);
@@ -198,7 +448,7 @@ export async function getAdminOrdersPage({
   status?: OrderStatusFilter;
   query?: string;
 }): Promise<AdminOrdersPageResult> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const collection = await ordersCollection();
 
   const conditions: Filter<OrderDoc>[] = [];
@@ -208,6 +458,7 @@ export async function getAdminOrdersPage({
     conditions.push({
       $or: [
         { orderNumber: regex },
+        { trackingCode: regex },
         { "customer.name": regex },
         { "customer.phone": regex },
         { "items.name": regex },
@@ -258,14 +509,27 @@ export async function getAdminOrdersPage({
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus,
-): Promise<boolean> {
-  if (!ObjectId.isValid(id) || !ORDER_STATUSES.includes(status)) return false;
+): Promise<AdminOrder | null> {
+  if (!ObjectId.isValid(id) || !ORDER_STATUSES.includes(status)) return null;
+
+  await initOrders();
   const collection = await ordersCollection();
-  const result = await collection.updateOne(
+  const existing = await collection.findOne({ _id: new ObjectId(id) });
+  if (!existing) return null;
+
+  if (existing.status === status) return serializeOrder(existing);
+
+  const now = new Date();
+  const updated = await collection.findOneAndUpdate(
     { _id: new ObjectId(id) },
-    { $set: { status, updatedAt: new Date() } },
+    {
+      $set: { status, updatedAt: now },
+      $push: { statusHistory: { status, at: now } },
+    },
+    { returnDocument: "after" },
   );
-  return result.matchedCount === 1;
+
+  return updated ? serializeOrder(updated) : null;
 }
 
 export async function deleteOrder(id: string): Promise<boolean> {
@@ -320,7 +584,7 @@ const customerBaseStages: Document[] = [
 ];
 
 export async function getCustomers(): Promise<AdminCustomer[]> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const collection = await ordersCollection();
   const rows = await collection
     .aggregate<CustomerRow>([
@@ -340,7 +604,7 @@ export async function getCustomers(): Promise<AdminCustomer[]> {
 }
 
 export async function getCustomerSummary(): Promise<CustomerSummary> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const collection = await ordersCollection();
   const rows = await collection
     .aggregate<CustomerSummary>([
@@ -370,7 +634,7 @@ export async function getCustomersPage({
   pageSize: number;
   query?: string;
 }): Promise<AdminCustomersPageResult> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const collection = await ordersCollection();
 
   const filteredStages: Document[] = [];
@@ -443,7 +707,7 @@ export type DashboardStats = {
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  await initDb();
+  await Promise.all([initDb(), initOrders()]);
   const db = await getDb();
   const orders = db.collection<OrderDoc>("orders");
   const products = db.collection<ProductDoc>("products");

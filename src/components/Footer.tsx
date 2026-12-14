@@ -31,7 +31,7 @@ export default function Footer() {
           <Logo variant="light" />
         </div>
         <p className="mt-2 text-[13px] font-bold leading-[1.6] text-white">
-          আপনার কষ্টে অর্জিত টাকায় সেরাটা কিনুন / ফ্রেশ ফুড - থেকে!
+          আপনার কষ্টে অর্জিত টাকায় সেরাটা কিনুন / নবান্ন গুড় - থেকে!
         </p>
 
         {/* card */}
@@ -120,8 +120,9 @@ export default function Footer() {
             ক্যাশ অন ডেলিভারি · পণ্য হাতে পেয়ে মূল্য পরিশোধ
           </p>
 
-          <nav className="mt-4 flex justify-center gap-5 text-[12px]">
+          <nav className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[12px]">
             {[
+              { label: "অর্ডার ট্র্যাক", href: "/track" },
               { label: "প্রাইভেসি পলিসি", href: "/privacy-policy" },
               { label: "রিটার্ন পলিসি", href: "/return-policy" },
               { label: "শর্তাবলি", href: "/terms" },
@@ -132,7 +133,7 @@ export default function Footer() {
             ))}
           </nav>
 
-          <p className="mt-4 text-[9px]">© ২০২৬ ফ্রেশ ফুড। সর্বস্বত্ব সংরক্ষিত।</p>
+          <p className="mt-4 text-[9px]">© ২০২৬ নবান্ন গুড়। সর্বস্বত্ব সংরক্ষিত।</p>
 
           <div className="mt-3 flex items-center justify-center gap-3 text-[11px]" style={{ color: RUST }}>
             <span>Built with</span>
@@ -141,7 +142,7 @@ export default function Footer() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={RUST} strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                 <path d="M7 17c6 0 10-3 10-8M7 12c4 0 6-2 6-5" />
               </svg>
-              SHOPDESK
+              CodeSolver Tech
             </span>
           </div>
         </div>

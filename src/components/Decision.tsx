@@ -98,7 +98,7 @@ export default function Decision() {
                   <ShieldCheck size={20} />
                 </span>
                 <div>
-                  <span className="text-[10px] font-semibold tracking-wide text-[#a87a3a]">ফ্রেশ ফুড</span>
+                  <span className="text-[10px] font-semibold tracking-wide text-[#a87a3a]">নবান্ন গুড়</span>
                   <h3 className="text-[17px] font-bold leading-tight" style={{ color: DARK }}>
                     খাঁটি খেজুরের গুড়
                   </h3>

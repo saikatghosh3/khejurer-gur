@@ -1,8 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { ArrowUpRight, Check, Info, Loader2, Minus, Plus } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Info,
+  Loader2,
+  Minus,
+  PackageSearch,
+  Plus,
+  ReceiptText,
+} from "lucide-react";
 import { DELIVERY_FEE, FREE_DELIVERY_MIN } from "@/lib/constants";
 import type { Product } from "@/types/product";
 import Reveal from "./Reveal";
@@ -18,15 +28,13 @@ const fieldClass =
   "w-full rounded-[5px] border border-[#e5d9c5] bg-white px-3 py-[10px] text-[13px] text-[#333] outline-none placeholder:text-[#aaa398] focus:border-[#a8301f]";
 
 export default function Order({
-  initial,
+  initial = {},
   heroImage,
   products,
-  onPlaced,
 }: {
-  initial: Qty;
+  initial?: Qty;
   heroImage?: Product["image"];
   products: Product[];
-  onPlaced?: () => void;
 }) {
   const items = products as Item[];
   const [qty, setQty] = useState<Qty>(initial);
@@ -34,7 +42,10 @@ export default function Order({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<{
+    orderNumber: string;
+    trackingCode: string;
+  } | null>(null);
   const [error, setError] = useState(false);
   const [serverError, setServerError] = useState("");
 
@@ -49,7 +60,7 @@ export default function Order({
   const set = (id: number, n: number) => {
     setError(false);
     setServerError("");
-    setPlacedOrder(null);
+    setPlaced(null);
     setQty((q) => ({ ...q, [id]: Math.max(0, n) }));
   };
 
@@ -69,14 +80,17 @@ export default function Order({
         body: JSON.stringify({
           customer: { name, phone, address },
           items: selected.map((p) => ({ id: p.id, qty: qty[p.id] || 0 })),
+          source: "form",
         }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.error || "অর্ডার সংরক্ষণ করা যায়নি।");
       }
-      setPlacedOrder(data?.orderNumber ?? "সম্পন্ন");
-      onPlaced?.();
+      setPlaced({
+        orderNumber: data?.orderNumber ?? "",
+        trackingCode: data?.trackingCode ?? "",
+      });
     } catch (err) {
       setServerError(
         err instanceof Error ? err.message : "অর্ডার সংরক্ষণ করা যায়নি।",
@@ -100,7 +114,7 @@ export default function Order({
             <Logo className="h-8 w-8 justify-self-start max-md:h-7 max-md:w-7" />
             <div className="text-center">
               <h2 className="text-[26px] font-bold leading-none text-[#5a1a10] max-md:text-[22px]">অর্ডার ফর্ম</h2>
-              <p className="mt-[7px] text-[11px] text-[#7d6a5c] max-md:text-[9px]">ফ্রেশ গুড় - ঘরে বসেই অর্ডার</p>
+              <p className="mt-[7px] text-[11px] text-[#7d6a5c] max-md:text-[9px]">নবান্ন গুড় - ঘরে বসেই অর্ডার</p>
             </div>
             <div className="justify-self-end text-right leading-none">
               <small className="block text-[9px] text-[#7d6a5c]">পৃষ্ঠা</small>
@@ -114,7 +128,7 @@ export default function Order({
               <div className="relative mx-auto aspect-[4/5] w-[76%] overflow-hidden rounded-[6px] bg-[#efe3cc] shadow-[0_8px_22px_rgba(90,60,30,.2)] max-md:w-[78%]">
                 <Image
                   src={heroImage ?? items[0].image}
-                  alt="ফ্রেশ গুড়"
+                  alt="নবান্ন গুড়"
                   fill
                   sizes="(max-width: 768px) 70vw, 300px"
                   className="object-cover"
@@ -223,17 +237,17 @@ export default function Order({
 
               <button
                 type="submit"
-                disabled={submitting || Boolean(placedOrder)}
+                disabled={submitting || Boolean(placed)}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#a8391f] px-5 py-[13px] text-[13px] font-bold text-white transition hover:bg-[#8f2f18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8391f] disabled:cursor-not-allowed disabled:bg-[#3f6b3a] disabled:hover:bg-[#3f6b3a]"
               >
-                {placedOrder
+                {placed
                   ? "অর্ডার গ্রহণ করা হয়েছে"
                   : submitting
                     ? "অর্ডার প্রক্রিয়া চলছে…"
                     : `অর্ডারটি প্লেস করুন · ৳${bn(total)}`}
                 {submitting ? (
                   <Loader2 size={15} className="animate-spin" />
-                ) : placedOrder ? (
+                ) : placed ? (
                   <Check size={15} />
                 ) : (
                   <ArrowUpRight size={15} />
@@ -245,12 +259,42 @@ export default function Order({
                   অন্তত একটি গুড় নির্বাচন করুন।
                 </p>
               )}
-              {placedOrder && (
-                <p role="status" className="mt-3 flex items-start gap-2 text-[12px] text-[#3f6b3a]">
-                  <Check size={15} className="mt-[2px] shrink-0" />
-                  ধন্যবাদ! আপনার অর্ডার নম্বর <b>{placedOrder}</b>. আমরা শীঘ্রই
-                  ফোন করে নিশ্চিত করব।
-                </p>
+              {placed && placed.trackingCode && (
+                <div
+                  role="status"
+                  className="mt-3 rounded-[10px] border border-[#d5e6cf] bg-[#f1f8ee] p-3"
+                >
+                  <p className="flex items-start gap-2 text-[12px] leading-relaxed text-[#2f6b2f]">
+                    <Check size={15} className="mt-[2px] shrink-0" />
+                    <span>
+                      ধন্যবাদ! আপনার অর্ডার নম্বর{" "}
+                      <b>{placed.orderNumber}</b>। আমরা শীঘ্রই ফোন করে নিশ্চিত
+                      করব।
+                    </span>
+                  </p>
+                  <div className="mt-2 flex items-center justify-between rounded-md bg-white/70 px-2.5 py-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[1px] text-[#8a7a62]">
+                      ট্র্যাকিং কোড
+                    </span>
+                    <b className="font-display text-[13px] tracking-[1.5px] text-[#2b2015]">
+                      {placed.trackingCode}
+                    </b>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <Link
+                      href={`/invoice/${placed.trackingCode}`}
+                      className="flex items-center justify-center gap-1.5 rounded-md bg-[#5a1a10] px-2 py-2 text-[11px] font-bold text-white transition hover:bg-[#3f120b]"
+                    >
+                      <ReceiptText size={13} /> ইনভয়েস
+                    </Link>
+                    <Link
+                      href={`/track/${placed.trackingCode}`}
+                      className="flex items-center justify-center gap-1.5 rounded-md border border-[#2f6b2f] bg-white px-2 py-2 text-[11px] font-bold text-[#2f6b2f] transition hover:bg-[#eef7ec]"
+                    >
+                      <PackageSearch size={13} /> ট্র্যাক করুন
+                    </Link>
+                  </div>
+                </div>
               )}
               {serverError && (
                 <p role="alert" className="mt-3 text-center text-[12px] text-[#a8301f]">
@@ -266,7 +310,7 @@ export default function Order({
           <footer className="mt-8 flex items-center justify-between border-t border-dashed border-[#e6cfa6] pt-5">
             <p className="flex items-baseline gap-2">
               <small className="text-[10px] text-[#8f8a80]">আয়োজনে:</small>
-              <b className="font-display text-[15px] text-[#2b1710]">Fresh Food</b>
+              <b className="font-display text-[15px] text-[#2b1710]">নবান্ন গুড়</b>
             </p>
             <Logo className="h-6 w-6" />
           </footer>
@@ -372,7 +416,7 @@ function Paperclip() {
 
 function Logo({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-label="Fresh Food">
+    <svg viewBox="0 0 40 40" className={className} aria-label="নবান্ন গুড়">
       <circle cx="20" cy="20" r="19" fill="#e9f0dd" stroke="#6b936e" />
       <path d="M8 21h24l-3 10H11z" fill="#e0872b" />
       <path d="M14 21c0-6 4-9 6-9s6 3 6 9z" fill="#4c9a4a" />
@@ -397,14 +441,14 @@ function Stamp() {
       <circle cx="60" cy="60" r="29" fill="none" stroke="currentColor" strokeWidth="0.8" />
       <text fontSize="9" letterSpacing="2.2" fill="currentColor" fontWeight="700">
         <textPath href={`#${id}`} startOffset="0">
-          FRESH FOOD • PURE GUR • HOMEMADE •
+          NOBANNO GUR • PURE GUR • NOBANNO GUR •
         </textPath>
       </text>
       <text x="60" y="58" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor">
-        Fresh
+        Nobanno
       </text>
       <text x="60" y="70" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor">
-        Food
+        Gur
       </text>
     </svg>
   );
