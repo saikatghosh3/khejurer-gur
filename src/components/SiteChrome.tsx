@@ -6,7 +6,8 @@ import CartDrawer from "./CartDrawer";
 import { useCart } from "./CartProvider";
 
 export default function SiteChrome() {
-  const { qty, count, catalog, set, cartOpen, openCart, closeCart } = useCart();
+  const { qty, count, catalog, set, reset, cartOpen, openCart, closeCart } =
+    useCart();
   const pathname = usePathname();
 
   if (pathname?.startsWith("/admin")) return null;
@@ -20,6 +21,7 @@ export default function SiteChrome() {
         qty={qty}
         setQty={set}
         products={catalog}
+        onPlaced={reset}
       />
     </>
   );

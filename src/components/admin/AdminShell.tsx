@@ -106,7 +106,7 @@ export default function AdminShell({
             </span>
             <span className="leading-none">
               <span className="block text-[17px] font-bold text-white">
-                ফ্রেশ ফুড
+                নবান্ন গুড়
               </span>
               <small className="mt-1 block font-display text-[8px] font-semibold tracking-[2.5px] text-[#e3c68a]">
                 ADMIN PANEL

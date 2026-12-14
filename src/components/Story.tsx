@@ -122,7 +122,7 @@ export default function Story() {
                 <div className="flex items-center justify-between px-2 pb-1 pt-3 text-[10px] text-[#8a7a6a]">
                   <span>খেজুর বাগান · ভোরবেলা</span>
                   <span className="font-display tracking-[1px]" style={{ color: RUST }}>
-                    FRESH FOOD
+                    NOBANNO GUR
                   </span>
                 </div>
               </figure>

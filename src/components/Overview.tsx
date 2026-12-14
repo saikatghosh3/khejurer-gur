@@ -7,12 +7,12 @@ const content = {
   title: "সিদ্ধান্ত আপনার",
   description:
     "আমাদের গুড় উৎপাদন বা প্রক্রিয়াকরণের ধারা স্বচ্ছ ও উন্মুক্ত। সিদ্ধান্ত আপনার, সস্তায় হাইড্রোজ + রঙ + পানি খাবেন নাকি ন্যায্য দামে আসল খেজুরের গুড় কিনে খাবেন।",
-  brand: "ফ্রেশ ফুড",
+  brand: "নবান্ন গুড়",
   brandSub: "খেজুর মিঠাই",
   listTitle: "এক নজরে আমাদের গুড়",
   thanks: "অনেক ধন্যবাদ",
   tagline: "মানের সাথে আপস নয়",
-  stamp: { top: "ফ্রেশ", bottom: "ফুড" },
+  stamp: { top: "নবান্ন", bottom: "গুড়" },
   /* আসল ছবি থাকলে path দিন (যেমন "/food-row.png"); ফাঁকা রাখলে SVG আঁকা ছবি দেখাবে */
   foodImage: "",
   stampImage: "",
@@ -48,7 +48,7 @@ const PATTERN = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 
 /* ── তিনটি খাবারের স্কেচ-ধাঁচের ছবি ── */
-function FoodRow() {
+function GurRow() {
   if (content.foodImage)
     return <img src={content.foodImage} alt="" className="mx-auto h-[56px] w-auto" />;
   const line = "#b86b5f";
@@ -238,7 +238,7 @@ export default function Overview() {
 
               {/* ছবি + লিস্ট টাইটেল */}
               <div className="mt-[10px]">
-                <FoodRow />
+                <GurRow />
               </div>
               <h3 className="mt-[2px] text-center font-display text-[25px] font-semibold leading-[1.3]" style={{ color: BAND }}>
                 {content.listTitle}

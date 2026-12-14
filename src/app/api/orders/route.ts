@@ -19,6 +19,7 @@ export async function POST(request: Request) {
       {
         ok: true,
         orderNumber: order.orderNumber,
+        trackingCode: order.trackingCode,
         total: order.total,
       },
       { status: 201 },

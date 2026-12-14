@@ -1,19 +1,17 @@
 "use client";
 import Link from "next/link";
-import { ShoppingBag, Menu, X } from "lucide-react";
+import { PackageSearch, ShoppingBag, Menu, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import Logo from "./Logo";
 
-/* নেভ আইটেম এখান থেকে বদলান */
 const links = [
-  { href: "/#story", label: "আমাদের গল্প" },
+  { href: "/#story", label: "আমাদের কথা" },
   { href: "/#products", label: "আমাদের গুড়" },
   { href: "/#quality", label: "আমাদের মান" },
   { href: "/#reviews", label: "গ্রাহক মতামত" },
   { href: "/#order", label: "অর্ডার" },
 ];
 
-/* ───────── বাঁশের রঙ ও টেক্সচার ───────── */
 const SPECKLE = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' width='310' height='82'>${[
     [18, 14, 8],
@@ -34,7 +32,6 @@ const STALK_BG = `${SPECKLE}, repeating-linear-gradient(90deg, rgba(255,255,255,
 const VSTALK =
   "max-md:bg-[linear-gradient(90deg,#3a5c1d_0%,#96c262_28%,#6b9b40_58%,#385a1b_100%)]";
 
-/* ───────── পাতা ও ডাল ───────── */
 const LEAF = "M0 0C8-7 22-8 34 0 22 8 8 7 0 0Z";
 const GREENS = ["#6fa23f", "#5a8c33", "#86b650", "#4f8130"];
 
@@ -62,7 +59,6 @@ function Branch({
   );
 }
 
-/* ডাল-এর ধরন (নিচের দিকে ঝুলে থাকা) */
 const BR_A = {
   twig: "M3 0C8 14 12 26 24 40",
   leaves: [
@@ -85,8 +81,6 @@ const BR_B = {
   ] as L[],
 };
 
-/* ───────── বাঁশের গিঁট (joint) ─────────
-   inNav=true হলে মোবাইলে আড়াআড়ি (ঝুলন্ত বাঁশের জন্য), নইলে সবসময় খাড়া */
 function Joint({
   children,
   inNav = false,
@@ -118,7 +112,6 @@ export default function Header({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
 
-  /* স্ক্রল করলে যে সেকশনে আছি সেটা হাইলাইট */
   useEffect(() => {
     const ids = links.map((l) => l.href.split("#")[1]).filter(Boolean);
     const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
@@ -135,9 +128,8 @@ export default function Header({
   }, []);
 
   return (
-    /* পুরো হেডারটাই একটা বাঁশ */
     <header
-      className="sticky top-0 z-50 flex h-[82px] items-stretch drop-shadow-[0_4px_4px_rgba(30,50,10,.32)] max-md:h-[68px]"
+      className="sticky top-0 z-50 flex h-[82px] items-stretch drop-shadow-[0_4px_4px_rgba(30,50,10,.32)] max-md:h-[68px] print:hidden"
       style={{ backgroundImage: STALK_BG, backgroundSize: "310px 82px, auto, auto" }}
     >
       {open && (
@@ -149,10 +141,8 @@ export default function Header({
         />
       )}
 
-      {/* বাম প্রান্তের ডাল */}
       <Branch {...BR_B} className="left-[26px] top-[68px] h-[64px] w-[58px] max-md:left-[10px] max-md:top-[54px]" />
 
-      {/* সেগমেন্ট ১: লোগো */}
       <div className="flex flex-1 items-center whitespace-nowrap pl-[max(24px,calc((100vw-1280px)/2+24px))] max-md:pl-5">
         <Logo variant="light" href="/" />
       </div>
@@ -161,7 +151,6 @@ export default function Header({
         <Branch {...BR_A} className="left-[6px] top-[84px] h-[62px] w-[72px] max-md:hidden" />
       </Joint>
 
-      {/* নেভ আইটেম: ডেস্কটপে বাঁশের সেগমেন্ট, মোবাইলে ঝুলন্ত বাঁশ */}
       <nav
         aria-label="Main"
         className={`${
@@ -206,8 +195,14 @@ export default function Header({
         <Branch {...BR_A} className="left-[6px] top-[84px] h-[62px] w-[72px]" />
       </Joint>
 
-      {/* সেগমেন্ট শেষ: কার্ট + মেনু */}
       <div className="flex flex-1 items-center justify-end gap-3 max-md:flex-none pr-[max(24px,calc((100vw-1280px)/2+24px))] max-md:pr-4">
+        <Link
+          href="/track"
+          aria-label="অর্ডার ট্র্যাক করুন"
+          className="flex cursor-pointer items-center gap-1.5 rounded-[30px] border border-[#2f4a15]/40 bg-[#fff6e0] px-[13px] py-2.5 text-[13px] font-semibold text-green shadow-[inset_0_1px_0_#fff,0_2px_3px_rgba(20,40,5,.35)] max-md:px-2.5 max-md:py-2"
+        >
+          <PackageSearch size={17} /> <span className="max-md:hidden">ট্র্যাক</span>
+        </Link>
         <button
           className="flex cursor-pointer items-center gap-2 rounded-[30px] border border-[#2f4a15]/40 bg-[#fff6e0] px-[15px] py-2.5 text-green shadow-[inset_0_1px_0_#fff,0_2px_3px_rgba(20,40,5,.35)] max-md:px-2.5 max-md:py-2"
           onClick={onCart}
@@ -225,7 +220,6 @@ export default function Header({
         </button>
       </div>
 
-      {/* ডান প্রান্তের ডাল */}
       <Branch
         {...BR_A}
         className="right-[34px] top-[68px] h-[68px] w-[76px] -scale-x-100 max-md:hidden"

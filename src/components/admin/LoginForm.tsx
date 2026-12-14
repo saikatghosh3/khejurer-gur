@@ -65,7 +65,7 @@ export default function LoginForm({ next }: { next: string }) {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="admin@freshfood.com"
+            placeholder="admin@nobannogur.com"
             className="h-[50px] w-full rounded-xl border border-[#e3d7bf] bg-[#fffdf8] pl-11 pr-4 text-[14px] text-ink outline-none transition placeholder:text-[#b3a892] focus:border-green focus:ring-4 focus:ring-green/10"
           />
         </span>

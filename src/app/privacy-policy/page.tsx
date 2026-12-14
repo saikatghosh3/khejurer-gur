@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import LegalPage, { type LegalSection } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
-  title: "প্রাইভেসি পলিসি | ফ্রেশ ফুড",
-  description: "ফ্রেশ ফুড কীভাবে আপনার ব্যক্তিগত তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষিত রাখে।",
+  title: "প্রাইভেসি পলিসি | নবান্ন গুড়",
+  description: "নবান্ন গুড় কীভাবে আপনার ব্যক্তিগত তথ্য সংগ্রহ, ব্যবহার ও সুরক্ষিত রাখে।",
 };
 
 const sections: LegalSection[] = [
